@@ -947,6 +947,30 @@ async function sharedSetAll(data) {
   } catch(e) { return false; }
 }
 
+// v25.5: polling optimisation — Firebase returns no ETag on this route, so the
+// old If-None-Match/304 path never fired and every 10s poll re-downloaded the
+// whole /platform.json (~250KB, notifications alone ~82%). Two safe wins:
+//  (1) poll the light keys individually every 10s and the heavy
+//      'notifications' key only every 60s (plus on demand when opened);
+//  (2) hash the assembled payload — if identical to the last poll, return
+//      early: no localStorage writes, no re-render at all.
+// Sync semantics are unchanged: every key still syncs, notifications
+// included, just at most 60s stale in the background (fresh on demand).
+const QS_SYNC_LIGHT_KEYS = SHARED_KEYS.filter(function(k){ return k !== 'notifications'; });
+let _lastPlatformHash = null;
+let _lastNotifications = null;
+let _lastNotifSyncAt = 0;
+function qsHashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+async function sharedGetKeys(keys) {
+  const out = {};
+  const vals = await Promise.all(keys.map(function(k){ return sharedGet(k); }));
+  keys.forEach(function(k, i){ out[k] = vals[i]; });
+  return out;
+}
 async function sharedSet(key, value) {
   try {
     const r = await fetch(`${FIREBASE_DB_URL}/platform/${key}.json`, {
@@ -964,12 +988,27 @@ function _showExportBanner(binId) {}
 function _downloadUpdatedFile(binId) { downloadSelf(); }
 
 // مزامنة: جلب الكل مرة واحدة وتحديث localStorage
-async function syncFromShared() {
+async function syncFromShared(forceNotif) {
   if (!_binReady) return;
   try {
-    const remote = await sharedGetAll();
-    if (!remote) return;
-    if (remote.__unchanged) return; // لا جديد — لا تحليل ولا إعادة رسم
+    const light = await sharedGetKeys(QS_SYNC_LIGHT_KEYS.concat(['groqApiKey', 'geminiApiKey']));
+    if (!light) return;
+    // notifications: heavy key — fetch at most once a minute (or on demand)
+    const now = Date.now();
+    if (forceNotif || _lastNotifications === null || (now - _lastNotifSyncAt) >= 60000) {
+      const n = await sharedGet('notifications');
+      if (Array.isArray(n)) { _lastNotifications = n; _lastNotifSyncAt = now; }
+    }
+    const remote = Object.assign({}, light);
+    if (_lastNotifications !== null) remote.notifications = _lastNotifications;
+    // keep the admin shared-key auto-update (was in sharedGetAll)
+    if (typeof remote.groqApiKey === 'string' && remote.groqApiKey.startsWith('gsk_')) {
+      try { localStorage.setItem('qe2_apiKey', JSON.stringify(remote.groqApiKey)); } catch(e) {}
+    }
+    // hash early-return: identical payload => no writes, no re-render
+    const h = qsHashStr(JSON.stringify(remote));
+    if (h === _lastPlatformHash) return;
+    _lastPlatformHash = h;
     for (const key of SHARED_KEYS) {
       if (remote[key] !== undefined && Array.isArray(remote[key])) {
         const localStr = localStorage.getItem('qe2_' + key);
@@ -1087,7 +1126,19 @@ function qsUpdateNow() {
     const info = window._qsPendingUpdate || {};
     if (qsIsAPK()) {
       const url = info.apk_url || (QS_RELEASES_URL + '/tag/v' + (info.version || QS_APP_VERSION));
-      window.open(url, '_blank');
+      // v25.5: the APK asset 404s until Release vX is published — check first
+      // and fall back to the Releases page instead of a dead download link.
+      (async function(){
+        try {
+          const ctrl = new AbortController();
+          const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 8000);
+          const r = await fetch(url, { method: 'HEAD', signal: ctrl.signal });
+          clearTimeout(to);
+          if (r.ok) { window.open(url, '_blank'); return; }
+        } catch(e) {}
+        try { showToast('ملف APK غير منشور بعد — فُتحت صفحة الإصدارات', 'warning'); } catch(e2) {}
+        window.open(QS_RELEASES_URL, '_blank');
+      })();
       return;
     }
     const u = new URL(location.href);
@@ -1122,7 +1173,7 @@ async function qsCheckUpdate(manual) {
     if (!info || !info.version) { if (manual) setStatus('⚠️ ملف الإصدار غير صالح.'); return null; }
     if (qsIsNewer(info.version, QS_APP_VERSION)) {
       qsShowUpdateBanner(info);
-      if (manual) setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — ظهر الشريط أعلى الصفحة.');
+      if (manual) setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — ظهر الشريط أعلى الصفحة.' + (qsIsAPK() ? ' في التطبيق: زر التحميل يفتح ملف APK، وإذا لم يكن منشوراً بعد ستُفتح صفحة الإصدارات.' : ''));
       return info;
     }
     if (manual) setStatus('✅ أنت على أحدث إصدار (v' + QS_APP_VERSION + ').');
@@ -1250,7 +1301,32 @@ document.addEventListener('DOMContentLoaded', () => { loadGroqKeyFromCloud(); })
 //  بحيث يبقى كود التحليل في باقي الملف بدون تغيير
 // ═══════════════════════════════════════════════════════
 function getGeminiApiKey() {
-  return DB.get('geminiApiKey','') || localStorage.getItem('geminiApiKey') || '';
+  return DB.get('geminiApiKey','') || localStorage.getItem('geminiApiKey') || qsMyGeminiKey() || '';
+}
+// v25.5: member's OWN AI keys — stored ONLY on this device (localStorage),
+// never synced to Firebase. Used as a fallback when no admin shared key exists.
+function qsMyGroqKey() { try { return (localStorage.getItem('qs_myGroqKey') || '').trim(); } catch(e) { return ''; } }
+function qsMyGeminiKey() { try { return (localStorage.getItem('qs_myGeminiKey') || '').trim(); } catch(e) { return ''; } }
+function qsSaveMyKeys() {
+  try {
+    const g = (document.getElementById('qsMyGroqInput')?.value || '').trim();
+    const m = (document.getElementById('qsMyGeminiInput')?.value || '').trim();
+    if (g) localStorage.setItem('qs_myGroqKey', g); else localStorage.removeItem('qs_myGroqKey');
+    if (m) localStorage.setItem('qs_myGeminiKey', m); else localStorage.removeItem('qs_myGeminiKey');
+    const st = document.getElementById('qsMyKeyStatus');
+    if (st) st.textContent = (g || m) ? '✅ مفتاحك الخاص محفوظ على هذا الجهاز فقط.' : 'تم مسح مفتاحك الخاص.';
+    showToast('تم حفظ مفتاحك الخاص ✓', 'success');
+  } catch(e) {}
+}
+function qsClearMyKeys() {
+  try {
+    localStorage.removeItem('qs_myGroqKey'); localStorage.removeItem('qs_myGeminiKey');
+    const a = document.getElementById('qsMyGroqInput'); if (a) a.value = '';
+    const b = document.getElementById('qsMyGeminiInput'); if (b) b.value = '';
+    const st = document.getElementById('qsMyKeyStatus');
+    if (st) st.textContent = 'تم مسح مفتاحك الخاص.';
+    showToast('تم مسح مفتاحك الخاص', 'info');
+  } catch(e) {}
 }
 function getAIProvider() {
   // 'groq' | 'gemini' | 'auto'
@@ -1453,7 +1529,7 @@ async function _callGroq({ model, messages, max_tokens, temperature, groqKey }) 
 }
 
 async function callAI({ model, messages, max_tokens, temperature }) {
-  const groqKey = (typeof apiKey !== 'undefined' && apiKey) || DB.get('apiKey','') || '';
+  const groqKey = (typeof apiKey !== 'undefined' && apiKey) || DB.get('apiKey','') || qsMyGroqKey() || '';
   const geminiKey = getGeminiApiKey();
   let provider = getAIProvider();
 
@@ -1702,7 +1778,7 @@ function fmtTime(ds){
   if(diff<86400)return'منذ '+Math.floor(diff/3600)+' ساعة';return d.toLocaleDateString('ar-IQ');
 }
 
-function navigate(page){if(currentPage==='lectures'&&page!=='lectures'){stopLecPoll();try{if(lecYTPlayer&&lecYTPlayer.destroy)lecYTPlayer.destroy();}catch(e){}lecYTPlayer=null;lecActiveId=null;}currentPage=page;try{saveState();}catch(e){}render();if(page==='apisettings')setTimeout(updateSharedDataStatus,200);if(page==='voicechat')setTimeout(initVoiceChatMic,100);if(page==='certificates')setTimeout(certAdminInit,80);if(page==='mycert')setTimeout(certMemberInit,80);if(page==='rebarPro')setTimeout(()=>{renderRebarProPage();rpUpdateCodeSubtitles();},50);}
+function navigate(page){if(currentPage==='lectures'&&page!=='lectures'){stopLecPoll();try{if(lecYTPlayer&&lecYTPlayer.destroy)lecYTPlayer.destroy();}catch(e){}lecYTPlayer=null;lecActiveId=null;}currentPage=page;try{saveState();}catch(e){}render();if(page==='notifications')setTimeout(function(){ syncFromShared(true); },50);if(page==='apisettings')setTimeout(updateSharedDataStatus,200);if(page==='voicechat')setTimeout(initVoiceChatMic,100);if(page==='certificates')setTimeout(certAdminInit,80);if(page==='mycert')setTimeout(certMemberInit,80);if(page==='rebarPro')setTimeout(()=>{renderRebarProPage();rpUpdateCodeSubtitles();},50);}
 function setCode(c){
   activeCode=c;
   // تحديث أزرار الكود فقط دون إعادة رسم الصفحة
@@ -2531,7 +2607,7 @@ function renderDashboard(){
     <div class="quick-action" onclick="navigate('aichat')"><i class="fas fa-robot"></i><h4>مساعد AI</h4><p>اسأل عن أي حساب</p></div>
     <div class="quick-action" onclick="navigate('rebar')"><i class="fas fa-cogs"></i><h4>حساب الحديد</h4><p>جميع العناصر الإنشائية</p></div>
     <div class="quick-action" onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><h4>الإنهاءات</h4><p>سيراميك، بياض، دهان</p></div>
-    <div class="quick-action" onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><h4>أسعار السوق</h4><p>أسعار العراق اليوم</p></div>
+    <div class="quick-action" onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><h4>أسعار السوق</h4><p>أسعار تقريبية قابلة للتحديث يدوياً</p></div>
     <div class="quick-action" onclick="navigate('concrete')"><i class="fas fa-cube"></i><h4>الكونكريت</h4><p>مع حساب الرمل والحصى</p></div>
     <div class="quick-action" onclick="navigate('calctools')"><i class="fas fa-calculator"></i><h4>الأدوات الحسابية</h4><p>محوّل وحدات · خلطات · Cut&Fill</p></div>
   </div>`}`;
@@ -2694,6 +2770,17 @@ function renderProfile(){
       <div><span style="color:var(--tm)">الحالة:</span> ${isAdmin?'مدير النظام 👑':'عضو نشط ✅'}</div>
       <div><span style="color:var(--tm)">إصدار المنصة:</span> v${QS_APP_VERSION}</div>
     </div>
+    <div style="margin-top:16px;border:1px solid rgba(59,130,246,.35);border-radius:12px;padding:14px">
+      <div style="font-size:14px;font-weight:900;color:var(--acl);margin-bottom:6px"><i class="fas fa-key"></i> مفتاحي الخاص للذكاء الاصطناعي</div>
+      <div style="font-size:12px;color:var(--tm);line-height:1.9">أدخل مفتاح Groq أو Gemini الخاص بك لاستخدام أدوات الذكاء. يُحفظ على جهازك فقط ولا يُزامَن مع قاعدة البيانات ولا يراه المدير أو الأعضاء الآخرون. يُستخدم فقط عندما لا يوجد مفتاح مشترك من المدير.</div>
+      <div class="field" style="margin-top:10px"><label>مفتاح Groq الخاص (gsk_…)</label><input type="password" id="qsMyGroqInput" placeholder="gsk_…" value="${pcEscape(qsMyGroqKey())}"></div>
+      <div class="field"><label>مفتاح Gemini الخاص</label><input type="password" id="qsMyGeminiInput" placeholder="مفتاح Gemini" value="${pcEscape(qsMyGeminiKey())}"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-primary btn-sm" onclick="qsSaveMyKeys()"><i class="fas fa-save"></i> حفظ مفتاحي الخاص</button>
+        <button class="btn btn-ghost btn-sm" onclick="qsClearMyKeys()">مسح مفتاحي</button>
+      </div>
+      <div id="qsMyKeyStatus" style="margin-top:8px;font-size:12px;color:var(--tm)">${qsMyGroqKey() || qsMyGeminiKey() ? '✅ مفتاحك الخاص محفوظ على هذا الجهاز فقط.' : 'لم تدخل مفتاحاً خاصاً بعد.'}</div>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
       <button class="btn btn-primary btn-sm" onclick="navigate('dashboard')"><i class="fas fa-home"></i> الرئيسية</button>
       <button class="btn btn-ghost btn-sm" onclick="logout()"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
@@ -2711,7 +2798,7 @@ function renderPro(){
       <p style="margin-top:10px"><b>ما تشمله نسختك:</b></p>
       <ul style="padding-right:18px;line-height:2">
         <li>جميع حاسبات الكميات (كونكريت، حديد، طابوق، حفريات، شدات، إنهاءات، لياسة)</li>
-        <li>أدوات الذكاء الاصطناعي (12 أداة) — تعمل عند إضافة مفتاح API من مدير المنصة</li>
+        <li>أدوات الذكاء الاصطناعي (12 أداة) — تعمل بمفتاح مدير المنصة المشترك، أو بمفتاحك الخاص من صفحة «حسابي»</li>
         <li>قراءة BOQ ومحوّل DXF إلى جداول</li>
         <li>إدارة المشاريع والكلفة، يوميات الموقع، النواتج والتقارير</li>
         <li>المزامنة السحابية والتحديثات الداخلية التلقائية</li>
@@ -2866,9 +2953,13 @@ function rebarWeightPerMeter(diamMM) {
 // Bags = Vcement / 0.035 (كيس 50كغ ≈ 0.035م³)
 function calcMaterials(volM3, mixRatio='1:2:4') {
   const code = getCode();
-  const parts = mixRatio.split(':').map(Number);
+  // v25.5: guards — negative volume or an empty/zero mix must never produce
+  // negative or NaN/null results (was: calcMaterials(-5) => -31 bags).
+  volM3 = Math.max(0, Number(volM3) || 0);
+  const parts = mixRatio.split(':').map(function(x){ const n = Number(x); return isFinite(n) && n > 0 ? n : 0; });
   const c = parts[0], s = parts[1], g = parts[2];
   const total = c + s + g;
+  if (total <= 0) return { cementKg: 0, cementBags: 0, sandM3: 0, gravelM3: 0, bagKg: code.bagKg };
   const Vdry = +(volM3 * 1.54).toFixed(4);
   const cementVol = +(Vdry * c / total).toFixed(4);
   const sandM3    = +(Vdry * s / total).toFixed(3);
@@ -2990,6 +3081,10 @@ function updateConcreteAdvice(){
 }
 
 function calcConcrete(){
+  // v25.5: reject negative dimensions/quantities with a visible warning
+  // (was: negative values flowed into the volume math silently).
+  const _negCheck = ['cL','cW','cT','cDiam','cTrapL','cN','cDeduct'].map(function(id){ return parseFloat(document.getElementById(id)?.value); }).some(function(v){ return isFinite(v) && v < 0; });
+  if (_negCheck) { showToast('⚠️ الأبعاد والكميات لا يمكن أن تكون سالبة — تحقق من المدخلات','error'); return; }
   const shape = document.getElementById('cShape')?.value || 'rect';
   const elem = document.getElementById('cElemType')?.value || 'general';
   const N = parseInt(document.getElementById('cN')?.value)||1;
@@ -6814,6 +6909,8 @@ function rpGetApiKey() {
       || (document.getElementById('settingsApiKey')?.value||'').trim()
       || (document.getElementById('rpApiKey')?.value||'').trim()
       || localStorage.getItem('groqApiKey')
+      || DB.get('apiKey','')
+      || qsMyGroqKey()
       || '';
 }
 
@@ -6863,7 +6960,7 @@ function addAiMsg(type, text) {
 
 async function analyzeWithAI() {
   const apiKey = rpGetApiKey();
-  if (!apiKey && !getGeminiApiKey()) { if (currentUser && currentUser.role!=='admin') { rpShowToast('أدوات الذكاء تحتاج مفتاح API يضيفه مدير المنصة — تواصل مع المدير', 'var(--err)'); } else { rpShowToast('أدخل مفتاح Groq أو Gemini أولاً في الإعدادات', 'var(--err)'); navigate('apisettings'); } return; }
+  if (!apiKey && !getGeminiApiKey()) { if (currentUser && currentUser.role!=='admin') { rpShowToast('أدوات الذكاء تحتاج مفتاح API — أضف مفتاحك الخاص من «حسابي» أو تواصل مع المدير', 'var(--err)'); } else { rpShowToast('أدخل مفتاح Groq أو Gemini أولاً في الإعدادات', 'var(--err)'); navigate('apisettings'); } return; }
   if (!rpImageBase64) { rpShowToast('ارفع صورة المخطط أولاً', 'var(--err)'); return; }
 
   const elType = document.getElementById('aiElement').value;
@@ -7152,12 +7249,12 @@ async function srvTestAll(){
   let fbOk = false, fbNote = '';
   try { const r = await fetch(FIREBASE_DB_URL + '/ping.json', { method: 'GET' }); fbOk = r.ok; fbNote = r.ok ? 'Firebase Realtime Database يستجيب' : ('HTTP ' + r.status); } catch(e) { fbNote = 'تعذّر الوصول — تحقق من الإنترنت'; }
   let gqOk = null, gqNote = '';
-  const gk = (document.getElementById('prApiKey')?.value?.trim()) || (document.getElementById('rpApiKey')?.value?.trim()) || localStorage.getItem('groqApiKey') || '';
+  const gk = (document.getElementById('prApiKey')?.value?.trim()) || (document.getElementById('rpApiKey')?.value?.trim()) || localStorage.getItem('groqApiKey') || qsMyGroqKey() || '';
   if (gk) {
     try { const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + gk } }); gqOk = r.ok; gqNote = r.ok ? 'المفتاح صالح' : (r.status === 401 ? 'المفتاح غير صالح (401)' : ('HTTP ' + r.status)); } catch(e) { gqNote = 'تعذّر الوصول'; }
   } else { gqNote = 'لا يوجد مفتاح — أدخل مفتاح Groq من console.groq.com/keys'; }
   let gmOk = null, gmNote = '';
-  const mk = (document.getElementById('prGeminiApiKey')?.value?.trim()) || (document.getElementById('rpGeminiApiKey')?.value?.trim()) || '';
+  const mk = (document.getElementById('prGeminiApiKey')?.value?.trim()) || (document.getElementById('rpGeminiApiKey')?.value?.trim()) || qsMyGeminiKey() || '';
   if (mk) {
     try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(mk)); gmOk = r.ok; gmNote = r.ok ? 'المفتاح صالح' : ('HTTP ' + r.status + ' — تحقق من المفتاح'); } catch(e) { gmNote = 'تعذّر الوصول'; }
   } else { gmNote = 'لا يوجد مفتاح — أدخل مفتاح Gemini من aistudio.google.com'; }
@@ -13168,7 +13265,7 @@ function renderLivePricing(){
       </tbody>
     </table>
     <div style="margin-top:16px;padding:14px;background:rgba(232,160,32,.07);border-radius:10px;font-size:12px;color:var(--tm)">
-      <i class="fas fa-info-circle" style="color:var(--acc)"></i> الأسعار تقريبية وتتغير حسب المنطقة والمورد. تحديث دوري مطلوب.
+      <i class="fas fa-info-circle" style="color:var(--acc)"></i> الأسعار تقريبية يدوية — ليست أسعار سوق حية ولا تُحدَّث تلقائياً؛ حدّثها من زر التعديل حسب سوقك المحلي، فهي تتغير حسب المنطقة والمورد.
     </div>
   </div>`;
 }
@@ -13615,7 +13712,7 @@ function renderAutoTable(){
   return`
   <div class="card">
     <div class="card-header"><i class="fas fa-drafting-compass"></i> محوّل المخططات 2D إلى جداول كميات — Auto-Table Extractor</div>
-    <div class="alert alert-info"><i class="fas fa-layer-group"></i> ارفع ملف DXF أو DWG (أوتوكاد) وسيستخرج التطبيق أطوال الجدران والمساحات تلقائياً</div>
+    <div class="alert alert-info"><i class="fas fa-layer-group"></i> ارفع ملف DXF (أوتوكاد) وسيستخرج التطبيق أطوال الجدران والمساحات تلقائياً — ملفات DWG غير مدعومة</div>
 
     <div style="border:2px dashed var(--bd2);border-radius:12px;padding:30px;text-align:center;cursor:pointer;margin-bottom:16px;transition:all .2s"
       onclick="document.getElementById('dxfFile').click()"
@@ -13623,8 +13720,8 @@ function renderAutoTable(){
       ondragleave="this.style.borderColor='var(--bd2)'"
       ondrop="event.preventDefault();handleDXFDrop(event)">
       <i class="fas fa-file-code" style="font-size:40px;color:var(--acc);margin-bottom:10px;display:block"></i>
-      <p style="color:var(--tm);font-size:13px">اسحب ملف DXF/DWG هنا أو اضغط للرفع</p>
-      <p style="color:var(--tm);font-size:11px;margin-top:4px">ملاحظة: DWG يتطلب تحويل لـ DXF أولاً عبر AutoCAD</p>
+      <p style="color:var(--tm);font-size:13px">اسحب ملف DXF هنا أو اضغط للرفع</p>
+      <p style="color:var(--tm);font-size:11px;margin-top:4px">ملفات DWG غير مدعومة — صدّر من أوتوكاد كـ DXF (Save As → AutoCAD DXF)</p>
       <input type="file" id="dxfFile" accept="*/*" style="display:none" onchange="handleDXFFile(event)">
     </div>
     <div id="dxfFileName" style="display:none;margin-bottom:12px"></div>
@@ -13645,6 +13742,15 @@ function renderAutoTable(){
 
 function handleDXFFile(e){
   const file=e.target.files[0];if(!file)return;
+  // v25.5: DWG is binary and cannot be parsed as DXF text — reject honestly
+  // instead of showing the demo table.
+  if (/\.dwg$/i.test(file.name || '')) {
+    dxfFileContent='';
+    const nameEl=document.getElementById('dxfFileName');
+    if(nameEl){nameEl.style.display='block';nameEl.innerHTML='<div class="alert alert-warning"><i class="fas fa-info-circle"></i> ملفات DWG غير مدعومة — ارفع ملف DXF (صدّر من أوتوكاد: Save As → AutoCAD DXF).</div>';}
+    showToast('ملفات DWG غير مدعومة — ارفع ملف DXF','error');
+    return;
+  }
   const reader=new FileReader();
   reader.onload=(ev)=>{
     dxfFileContent=ev.target.result;
@@ -13666,6 +13772,13 @@ function parseDXF(){
   const unit=document.getElementById('dxfUnit')?.value||'mm';
   const el=document.getElementById('dxfResult');
   if(!dxfFileContent){ showToast('الرجاء رفع ملف DXF أولاً','error'); if(el) el.innerHTML='<div class="alert alert-warning" style="margin-top:12px"><i class="fas fa-info-circle"></i> الرجاء رفع ملف DXF أولاً لتحليله.</div>'; return; }
+
+  // v25.5: reject binary-looking content (e.g. a renamed DWG) honestly.
+  if (/\0/.test(dxfFileContent || '')) {
+    if(el) el.innerHTML='<div class="alert alert-warning" style="margin-top:12px"><i class="fas fa-info-circle"></i> الملف يبدو ثنائياً (DWG؟) — ملفات DWG غير مدعومة، ارفع ملف DXF نصي.</div>';
+    showToast('ملفات DWG غير مدعومة — ارفع ملف DXF','error');
+    return;
+  }
 
   // v25.5: Parse DXF by group-code/value pairs. A DXF text file is a sequence
   // of pairs (code line, value line), e.g. 0/LINE, 8/<layer>, 10/<x1>, 20/<y1>,
@@ -17992,7 +18105,7 @@ function calcCalcMix(){
   if(aggSize===40) aggFactor=0.95;
   const cement=g.cement*vol, sand=g.sand*vol*aggFactor, gravel=g.gravel*vol*aggFactor, water=g.water*vol;
   const bags=Math.ceil(cement/50), total=cement+sand+gravel;
-  const fmtN=(n,d=2)=>parseFloat(n.toFixed(d)).toLocaleString('ar-IQ');
+  const fmtN=(n,d=2)=>{ const v=Number(n); if(!isFinite(v)) return '—'; return parseFloat(v.toFixed(d)).toLocaleString('ar-IQ'); };
   const res=document.getElementById('calcMixResult');
   if(res) res.style.display='block';
   const gi=document.getElementById('calcGradeInfo');
@@ -18157,7 +18270,7 @@ function calcCalcCutFill(){
   const diffs=calcCFPoints.map(p=>p.nat-p.des);
   let totalCut=0,totalFill=0;
   const rows=[];
-  const fmtN=(n,d=2)=>parseFloat(n.toFixed(d)).toLocaleString('ar-IQ');
+  const fmtN=(n,d=2)=>{ const v=Number(n); if(!isFinite(v)) return '—'; return parseFloat(v.toFixed(d)).toLocaleString('ar-IQ'); };
   for(let i=0;i<calcCFPoints.length;i++){
     const h=diffs[i];
     if(i===0){rows.push({i:1,nat:calcCFPoints[0].nat,des:calcCFPoints[0].des,diff:diffs[0],type:diffs[0]>=0?'حفر':'ردم',vol:0});continue;}
@@ -18889,7 +19002,7 @@ function ppHandleFile(e, which){
 
 async function ppAnalyze(){
   if(!ppAfterB64){ showToast('ارفع على الأقل صورة الحالة الحالية ("بعد")','error'); return; }
-  if(!DB.get('apiKey') && !getGeminiApiKey()){ if(currentUser && currentUser.role!=='admin'){ showToast('أدوات الذكاء تحتاج مفتاح API يضيفه مدير المنصة — تواصل مع المدير','error'); } else { showToast('أدخل مفتاح API أولاً من الإعدادات','error'); navigate('apisettings'); } return; }
+  if(!DB.get('apiKey') && !getGeminiApiKey()){ if(currentUser && currentUser.role!=='admin'){ showToast('أدوات الذكاء تحتاج مفتاح API — أضف مفتاحك الخاص من «حسابي» أو تواصل مع المدير','error'); } else { showToast('أدخل مفتاح API أولاً من الإعدادات','error'); navigate('apisettings'); } return; }
   const desc = document.getElementById('ppDesc')?.value?.trim()||'';
   const resEl = document.getElementById('ppResult');
   if(resEl) resEl.innerHTML = `<div class="ai-msg ai"><i class="fas fa-spinner fa-spin"></i> جاري التحليل...</div>`;
@@ -19393,7 +19506,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'livepricing', icon:'fa-chart-line',  label:'الأسعار'},
     {id:'projectcontrol',icon:'fa-briefcase',label:'إدارة المشاريع'},
     {id:'finalresults',icon:'fa-building',    label:'النواتج'},
-    {id:'finalresults',icon:'fa-chart-bar',   label:'التقارير'},
+    {id:'sitediary',   icon:'fa-book',        label:'يوميات الموقع'},
   ];
   const RAIL_ADMIN=[
     ...RAIL_COMMON.slice(0,4),
@@ -19411,7 +19524,7 @@ body.qs-rail-on #qsFabWrap{display:block}
   /* ---------- بطاقات "الأدوات الأكثر استخداماً" (مطابقة للصورة) ---------- */
   const HOME_CARDS=[
     {id:'arquantity', icon:'fa-cube',        clr:'#14b8a6', title:'مسح الكميات\nAR',          desc:'احسب الكميات\nعبر الواقع المعزز'},
-    {id:'livepricing',icon:'fa-chart-line',  clr:'#f59e0b', title:'أسعار السوق',               desc:'أسعار مواد البناء\nمحدثة يومياً'},
+    {id:'livepricing',icon:'fa-chart-line',  clr:'#f59e0b', title:'أسعار السوق',               desc:'أسعار مواد البناء\nتقريبية — تُحدَّث يدوياً'},
     {id:'aiboq',      icon:'fa-file-lines',  clr:'#22c55e', title:'قراءة ملفات\nBOQ',          desc:'اقرأ ملفات BOQ\nبالذكاء الاصطناعي'},
     {id:'concrete',   icon:'fa-calculator',  clr:'#3b82f6', title:'حساب الكميات',              desc:'احسب كميات\nمشاريعك بدقة'},
     {id:'aichat',     icon:'fa-robot',       clr:'#8b5cf6', title:'أدوات الذكاء\nالاصطناعي',   desc:'12 أداة ذكية'},
@@ -19449,7 +19562,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'planmeasure',label:'قراءة أطوال',icon:'fa-ruler-combined',desc:'تتيح لك رسم أو تحديد أطوال ومساحات مباشرة فوق صورة المخطط الهندسي، وتحويلها تلقائياً لقياسات حقيقية بالمتر.'},
     {id:'aiboq',label:'قراءة BOQ بالذكاء',icon:'fa-file-lines',desc:'ترفع ملف جدول كميات (BOQ) بصيغة PDF أو صورة، والذكاء الاصطناعي يقرأ البنود والكميات والأسعار تلقائياً ويحولها لجدول جاهز.'},
     {id:'aioptimize',label:'تحليل الهدر',icon:'fa-bullseye',desc:'يحلل كمياتك المدخلة ويكتشف نسب الهدر غير الطبيعية في المواد مقارنة بالمعدلات القياسية، ويقترح حلول لتقليلها.'},
-    {id:'livepricing',label:'أسعار السوق',icon:'fa-chart-line',desc:'يعرض أسعار مواد البناء المحدثة في السوق العراقي (حديد، سمنت، طابوق...) لمساعدتك بتسعير مشروعك بدقة.'},
+    {id:'livepricing',label:'أسعار السوق',icon:'fa-chart-line',desc:'يعرض أسعاراً تقريبية لمواد البناء (حديد، سمنت، طابوق...) تُحدَّث يدوياً من صفحة الأسعار — ليست أسعار سوق حية — لمساعدتك بتسعير مشروعك.'},
     {id:'aiprediction',label:'تنبؤ المشاكل',icon:'fa-exclamation-triangle',desc:'يحلل بيانات مشروعك ويتنبأ بالمشاكل المحتملة (تأخير، نقص مواد، تجاوز كلفة) قبل حدوثها فعلياً.'},
     {id:'aiplanchecker',label:'كشف أخطاء المخطط',icon:'fa-search',desc:'يفحص صورة المخطط الهندسي بالذكاء الاصطناعي ويكشف الأخطاء أو التناقضات المحتملة في الأبعاد والتفاصيل.'},
     {id:'aichat',label:'مساعد AI الهندسي',icon:'fa-robot',desc:'مساعد ذكاء اصطناعي تحاوره مباشرة لأي استفسار هندسي — حسابات، أكواد، مواصفات، أو استشارة فنية سريعة.'},
@@ -19484,6 +19597,8 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'iqslibrary',label:'مكتبة المواصفات IQS',icon:'fa-book-open',desc:'مرجع شامل للمواصفة القياسية العراقية (IQS) يمكنك تصفحه والبحث فيه عن أي بند تحتاجه بسرعة.'},
     {id:'materialpriceslocal',label:'أسعار المواد المحلية',icon:'fa-tags',desc:'قائمة بأسعار مواد البناء في السوق المحلي، يمكنك تحديثها يدوياً لاستخدامها بحسابات الكلفة الخاصة بك.'},
     {id:'calctools',label:'الأدوات الحسابية',icon:'fa-calculator',desc:'مجموعة حاسبات هندسية سريعة ومتنوعة (تحويل وحدات، معادلات إنشائية شائعة، وغيرها) بواجهة واحدة مبسطة.'},
+    {id:'qs-update',label:'تحديثات المنصة — التحقق من التحديثات',icon:'fa-arrows-rotate',desc:'تحقق من وجود نسخة جديدة من المنصة وثبّت التحديث — يظهر تنبيه تلقائياً أعلى الصفحة عند توفر نسخة أحدث.',target:'dashboard'},
+    {id:'qs-settings',label:'الإعدادات',icon:'fa-cog',desc:'إعدادات المنصة: مفاتيح API، فحص الاتصال بالسيرفرات، والتحقق من التحديثات (صفحة المدير؛ الأعضاء يصلون لبطاقة التحديث من الرئيسية).',target:'apisettings'},
   ];
   const TOOL_META={};
   TOOL_INDEX.forEach(t=>TOOL_META[t.id]=t);
@@ -19648,10 +19763,16 @@ body.qs-rail-on #qsFabWrap{display:block}
     if(!box) return;
     q=(q||'').trim();
     if(q.length<1){ box.classList.remove('show'); box.innerHTML=''; return; }
-    const hits=TOOL_INDEX.filter(t=>t.label.indexOf(q)!==-1 || t.id.toLowerCase().indexOf(q.toLowerCase())!==-1).slice(0,8);
+    const hits=TOOL_INDEX.filter(t=>t.label.indexOf(q)!==-1 || (t.desc||'').indexOf(q)!==-1 || t.id.toLowerCase().indexOf(q.toLowerCase())!==-1).slice(0,8);
     if(!hits.length){ box.innerHTML='<div class="qsh-sr-item" style="padding:13px 15px;font-size:12px;color:#7d8aa5">لا توجد نتائج مطابقة</div>'; box.classList.add('show'); return; }
-    box.innerHTML=hits.map(t=>'<div class="qsh-sr-item" onclick="qsRailNav(\''+t.id+'\')"><i class="fas '+t.icon+'"></i>'+t.label+'</div>').join('');
+    box.innerHTML=hits.map(t=>'<div class="qsh-sr-item" onclick="qsSearchGo(\''+t.id+'\')"><i class="fas '+t.icon+'"></i>'+t.label+'</div>').join('');
     box.classList.add('show');
+  };
+  window.qsSearchGo=function(id){
+    const t=TOOL_INDEX.find(function(x){ return x.id===id; }) || {};
+    let dest=t.target||id;
+    if (dest==='apisettings' && !isAdminRole()) dest='dashboard'; // members reach the update card from the dashboard
+    qsRailNav(dest);
   };
   window.qsFocusSearch=function(){
     const i=document.getElementById('qshSearchInput');
