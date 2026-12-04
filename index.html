@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.4 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.5 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.4) ▼
-const QS_APP_VERSION = '25.4';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.5) ▼
+const QS_APP_VERSION = '25.5';
 // داخل تطبيق APK تُحمَّل الصفحة من file:// فلا يمكن قراءة version.json محلياً،
 // لذلك يُجلب من موقع GitHub Pages مباشرة. على الويب يُقرأ من نفس المجلد.
 const QS_VERSION_URL = (location.protocol === 'file:')
@@ -1038,7 +1038,7 @@ function startSharedPolling() {
   setInterval(function(){ if (document.hidden) return; if (navigator.onLine === false) return; syncFromShared(); }, 10000);
 }
 /* ================================================================
-   التحديث الداخلي التلقائي — v25.4
+   التحديث الداخلي التلقائي — v25.5
    - يفحص version.json عند الفتح وكل 15 دقيقة.
    - الويب: زر "تحديث الآن" يعيد تحميل الصفحة متجاوزاً الكاش.
    - تطبيق APK: الزر يفتح رابط تحميل APK الجديد (WebView لا يستطيع
@@ -1105,8 +1105,13 @@ function qsUpdateLater() {
   } catch(e) {}
 }
 async function qsCheckUpdate(manual) {
-  const statusEl = document.getElementById('qsUpdateStatus');
-  const setStatus = function(html){ if (statusEl) statusEl.innerHTML = html; };
+  // v25.5: status is shown both in admin settings (#qsUpdateStatus) and on the
+  // dashboard card visible to all roles (#qsUpdateStatusDash)
+  const setStatus = function(html){
+    ['qsUpdateStatus','qsUpdateStatusDash'].forEach(function(id){
+      const el = document.getElementById(id); if (el) el.innerHTML = html;
+    });
+  };
   try {
     const ctrl = new AbortController();
     const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 8000);
@@ -2273,6 +2278,9 @@ function renderPage(){
     case'member-requests':return renderMemberRequests();
     case'member-requests-form':return renderMemberReqForm();
     case'my-requests':return renderMyRequests();
+    case'notifications':return renderNotifications();
+    case'profile':return renderProfile();
+    case'pro':return renderPro();
     case'members-list':return renderMembersList();
     case'certificates':return renderCertificates();
     case'lectures':return renderLectures();
@@ -2332,14 +2340,14 @@ function renderAPISettings(){
 
     <div class="alert alert-success"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 10 ثوانٍ</strong></div>
       <div class="card" style="margin-bottom:20px;border:1px solid rgba(59,130,246,.35)">
-        <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.4</div>
+        <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.5</div>
         <div style="font-size:12px;color:var(--tm);line-height:1.9">يختبر الاتصال الحقيقي بـ Firebase و Groq و Gemini و QR. مفاتيح Groq/Gemini لا تُرسل إلا لخوادمها الرسمية، ولا تُحفظ هنا.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-primary btn-sm" onclick="srvTestAll()"><i class="fas fa-plug-circle-check"></i> فحص الاتصال الآن</button>
           <button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button>
         </div>
         <div id="srvTestResults" style="margin-top:12px;font-size:12.5px;line-height:2.1">لم يتم الفحص بعد — اضغط الزر أعلاه.</div>
-        <div id="qsUpdateStatus" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v25.4 — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
+        <div id="qsUpdateStatus" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v25.5 — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
       </div>
 
     <div style="background:linear-gradient(135deg,rgba(249,115,22,.07),rgba(251,146,60,.03));border:1px solid rgba(249,115,22,.2);border-radius:14px;padding:22px;margin-bottom:20px">
@@ -2498,6 +2506,14 @@ function renderDashboard(){
       </div>
     </div>
   </div>
+  <div class="card" style="border:1px solid rgba(59,130,246,.35)">
+    <div class="card-header"><i class="fas fa-arrows-rotate" style="color:#3b82f6"></i> تحديثات المنصة — الإصدار الحالي: v${QS_APP_VERSION}</div>
+    <div style="font-size:12px;color:var(--tm);line-height:1.9">عند توفر نسخة جديدة يظهر تنبيه تلقائياً أعلى الصفحة. يمكنك التحقق يدوياً من هنا في أي وقت.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button>
+    </div>
+    <div id="qsUpdateStatusDash" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v${QS_APP_VERSION} — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
+  </div>
   ${isAdmin?`
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value">${members.length}</div><div class="stat-label">الأعضاء</div></div>
@@ -2637,6 +2653,74 @@ function renderMyRequests(){
       <td>${new Date(r.createdAt).toLocaleDateString('ar-IQ')}</td>
     </tr>`).join('')}
     </tbody></table>`}
+  </div>`;
+}
+
+
+// ===== الإشعارات — صفحة حقيقية تعرض إشعارات المستخدم (قراءة فقط) =====
+function renderNotifications(){
+  const isAdmin=currentUser?.role==='admin';
+  const notifs=DB.getAll('notifications').filter(n=>(n.forAdmin&&isAdmin)||(n.email===currentUser?.email));
+  const unread=notifs.filter(n=>!n.read).length;
+  return`
+  <div class="card">
+    <div class="card-header"><i class="fas fa-bell"></i> الإشعارات (${notifs.length}) ${unread>0?`<span style="margin-right:auto;background:var(--err);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px">${unread} غير مقروء</span>`:''}</div>
+    ${unread>0?`<div style="margin-bottom:12px"><button onclick="markAllRead()" class="btn btn-primary btn-sm"><i class="fas fa-check-double"></i> قراءة الكل</button></div>`:''}
+    ${notifs.length===0?`<div style="text-align:center;padding:40px;color:var(--tm)"><i class="fas fa-bell-slash" style="font-size:40px;opacity:.4;margin-bottom:12px"></i><p>لا توجد إشعارات</p></div>`:notifs.map(n=>`
+    <div style="padding:12px 14px;border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;${!n.read?'background:rgba(232,160,32,.05)':''}">
+      <div style="font-size:13px;font-weight:700;color:var(--tx)">${pcEscape(n.title||'')}</div>
+      <div style="font-size:12px;color:var(--tm);margin-top:3px;line-height:1.8">${pcEscape(n.message||'')}</div>
+      <div style="font-size:11px;color:var(--tm);margin-top:5px">${n.createdAt?fmtTime(n.createdAt):''}</div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ===== حسابي — صفحة الملف الشخصي (قراءة فقط) =====
+function renderProfile(){
+  const u=currentUser||{};
+  const isAdmin=u.role==='admin';
+  return`
+  <div class="card" style="max-width:640px;margin:0 auto">
+    <div class="card-header"><i class="fas fa-user"></i> حسابي</div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+      <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acl));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff">${pcEscape((u.name||'م').charAt(0))}</div>
+      <div><div style="font-size:17px;font-weight:900;color:var(--tx)">${pcEscape(u.name||'—')}</div>
+      <div style="font-size:12px;color:var(--tm)">${isAdmin?'مدير النظام 👑':'عضو نشط'}</div></div>
+    </div>
+    <div style="font-size:13px;color:var(--tx);line-height:2.2">
+      <div><span style="color:var(--tm)">الاسم:</span> ${pcEscape(u.name||'—')}</div>
+      <div><span style="color:var(--tm)">البريد:</span> ${pcEscape(u.email||'—')}</div>
+      <div><span style="color:var(--tm)">الدور:</span> ${isAdmin?'مدير النظام':'عضو'}</div>
+      <div><span style="color:var(--tm)">الحالة:</span> ${isAdmin?'مدير النظام 👑':'عضو نشط ✅'}</div>
+      <div><span style="color:var(--tm)">إصدار المنصة:</span> v${QS_APP_VERSION}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn btn-primary btn-sm" onclick="navigate('dashboard')"><i class="fas fa-home"></i> الرئيسية</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+    </div>
+  </div>`;
+}
+
+// ===== النسخة الاحترافية — صفحة توضيحية (بدون أي دفع أو ترقية) =====
+function renderPro(){
+  return`
+  <div class="card" style="max-width:640px;margin:0 auto">
+    <div class="card-header"><i class="fas fa-crown" style="color:#f5bc45"></i> النسخة الاحترافية</div>
+    <div style="font-size:13px;color:var(--tx);line-height:2.1">
+      <p>أنت تستخدم النسخة الاحترافية الكاملة من منصة مهندس الكميات (الإصدار v${QS_APP_VERSION}) — جميع الميزات مفتوحة لديك، ولا توجد نسخة أخرى للشراء أو الترقية.</p>
+      <p style="margin-top:10px"><b>ما تشمله نسختك:</b></p>
+      <ul style="padding-right:18px;line-height:2">
+        <li>جميع حاسبات الكميات (كونكريت، حديد، طابوق، حفريات، شدات، إنهاءات، لياسة)</li>
+        <li>أدوات الذكاء الاصطناعي (12 أداة) — تعمل عند إضافة مفتاح API من مدير المنصة</li>
+        <li>قراءة BOQ ومحوّل DXF إلى جداول</li>
+        <li>إدارة المشاريع والكلفة، يوميات الموقع، النواتج والتقارير</li>
+        <li>المزامنة السحابية والتحديثات الداخلية التلقائية</li>
+      </ul>
+      <p style="margin-top:10px;color:var(--tm)">لأي استفسار عن المنصة تواصل مع مدير المنصة (م. حيدر).</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn btn-primary btn-sm" onclick="navigate('dashboard')"><i class="fas fa-home"></i> الرئيسية</button>
+    </div>
   </div>`;
 }
 
@@ -2796,6 +2880,7 @@ function calcMaterials(volM3, mixRatio='1:2:4') {
 
 // تحقق من نسبة التسليح مع تحذير
 function checkRebarRatio(ratio, min, max, elementName) {
+  if (!isFinite(ratio) || !isFinite(min) || !isFinite(max)) return `⚠️ تعذّر التحقق من نسبة التسليح (بيانات الكود ناقصة) — ${elementName}`;
   if (ratio < min) return `⚠️ نسبة التسليح ${(ratio*100).toFixed(3)}% أقل من الحد الأدنى (${(min*100).toFixed(3)}%) — ${elementName}`;
   if (ratio > max) return `❌ نسبة التسليح ${(ratio*100).toFixed(3)}% تتجاوز الحد الأقصى (${(max*100).toFixed(3)}%) — ${elementName}`;
   return `✅ نسبة التسليح ${(ratio*100).toFixed(3)}% ضمن النطاق المقبول (${(min*100).toFixed(2)}% - ${(max*100).toFixed(2)}%)`;
@@ -3694,7 +3779,7 @@ function calcRebarSlab(){
   const Dt=parseFloat(document.getElementById('rsDt')?.value)||8; // mm توزيع
   const sp=parseFloat(document.getElementById('rsSp')?.value)||20; // cm
   const spT=parseFloat(document.getElementById('rsSpT')?.value)||25;
-  const lapFactor=parseFloat(document.getElementById('rsLap')?.value)||rpCode().lapLengthFactor;
+  const lapFactor=parseFloat(document.getElementById('rsLap')?.value)||rpCode().lapLengthFactor||40;
   const N=parseInt(document.getElementById('rsN')?.value)||1;
   const code=rpCode();
 
@@ -3810,7 +3895,7 @@ function calcRebarBeam(){
   const Sp=parseFloat(document.getElementById('rbSp')?.value)||20; // سم
   const SpEnd=parseFloat(document.getElementById('rbSpEnd')?.value)||10;
   const endZone=parseFloat(document.getElementById('rbEndZone')?.value)||1;
-  const lapFactor=parseFloat(document.getElementById('rbLap')?.value)||rpCode().lapLengthFactor;
+  const lapFactor=parseFloat(document.getElementById('rbLap')?.value)||rpCode().lapLengthFactor||40;
   const N=parseInt(document.getElementById('rbN')?.value)||1;
   const code=rpCode();
 
@@ -3942,7 +4027,7 @@ function calcRebarColumn(){
   const Sp=parseFloat(document.getElementById('rcSp')?.value)||20;
   const SpEnd=parseFloat(document.getElementById('rcSpEnd')?.value)||10;
   const zone=parseFloat(document.getElementById('rcZone')?.value)||0.5;
-  const lapFactor=parseFloat(document.getElementById('rcLap')?.value)||rpCode().lapLengthFactor;
+  const lapFactor=parseFloat(document.getElementById('rcLap')?.value)||rpCode().lapLengthFactor||40;
   const N=parseInt(document.getElementById('rcN')?.value)||1;
   const code=rpCode();
 
@@ -4057,7 +4142,7 @@ function calcRebarFooting(){
   const D=parseFloat(document.getElementById('rfD')?.value)||16;
   const SpL=parseFloat(document.getElementById('rfSpL')?.value)||20;
   const SpW=parseFloat(document.getElementById('rfSpW')?.value)||20;
-  const lapFactor=parseFloat(document.getElementById('rfLap')?.value)||rpCode().lapLengthFactor;
+  const lapFactor=parseFloat(document.getElementById('rfLap')?.value)||rpCode().lapLengthFactor||40;
   const N=parseInt(document.getElementById('rfN')?.value)||1;
   const code=rpCode();
 
@@ -5153,6 +5238,11 @@ const RP_CODES = {
     defaultFy:420, defaultFcu:25,
     lapFactorBeam:40, lapFactorCol:40, lapFactorSlab:32,
     hookFactor:12, // ∅ × hookFactor = hook length
+    // v25.5: حقول يستخدمها حساب الحديد العادي (كانت مفقودة فأعطت NaN)
+    minRebarRatioSlab:0.0015, maxRebarRatioSlab:0.0040,
+    minRebarRatioBeam:0.0033, maxRebarRatioBeam:0.025,
+    minRebarRatioCol:0.01, maxRebarRatioCol:0.04,
+    lapLengthFactor:40, hookLength:12, rebarWasteFactor:1.03,
   },
   UK: {
     label:'🇬🇧 الكود البريطاني BS 8110-1:1997',
@@ -5165,6 +5255,11 @@ const RP_CODES = {
     defaultFy:460, defaultFcu:25,
     lapFactorBeam:40, lapFactorCol:40, lapFactorSlab:32,
     hookFactor:12,
+    // v25.5: حقول يستخدمها حساب الحديد العادي (كانت مفقودة فأعطت NaN)
+    minRebarRatioSlab:0.0013, maxRebarRatioSlab:0.04,
+    minRebarRatioBeam:0.0025, maxRebarRatioBeam:0.04,
+    minRebarRatioCol:0.01, maxRebarRatioCol:0.06,
+    lapLengthFactor:40, hookLength:12, rebarWasteFactor:1.03,
   },
   US: {
     label:'🇺🇸 الكود الأمريكي ACI 318-19',
@@ -5176,6 +5271,11 @@ const RP_CODES = {
     defaultFy:420, defaultFcu:25,
     lapFactorBeam:47, lapFactorCol:48, lapFactorSlab:36,
     hookFactor:12,
+    // v25.5: حقول يستخدمها حساب الحديد العادي (كانت مفقودة فأعطت NaN)
+    minRebarRatioSlab:0.0018, maxRebarRatioSlab:0.04,
+    minRebarRatioBeam:0.0033, maxRebarRatioBeam:0.025,
+    minRebarRatioCol:0.01, maxRebarRatioCol:0.08,
+    lapLengthFactor:40, hookLength:12, rebarWasteFactor:1.03,
   }
 };
 
@@ -6763,7 +6863,7 @@ function addAiMsg(type, text) {
 
 async function analyzeWithAI() {
   const apiKey = rpGetApiKey();
-  if (!apiKey && !getGeminiApiKey()) { rpShowToast('أدخل مفتاح Groq أو Gemini أولاً في الإعدادات', 'var(--err)'); navigate('apisettings'); return; }
+  if (!apiKey && !getGeminiApiKey()) { if (currentUser && currentUser.role!=='admin') { rpShowToast('أدوات الذكاء تحتاج مفتاح API يضيفه مدير المنصة — تواصل مع المدير', 'var(--err)'); } else { rpShowToast('أدخل مفتاح Groq أو Gemini أولاً في الإعدادات', 'var(--err)'); navigate('apisettings'); } return; }
   if (!rpImageBase64) { rpShowToast('ارفع صورة المخطط أولاً', 'var(--err)'); return; }
 
   const elType = document.getElementById('aiElement').value;
@@ -13565,23 +13665,58 @@ function parseDXF(){
   const scale=parseInt(document.getElementById('dxfScale')?.value)||100;
   const unit=document.getElementById('dxfUnit')?.value||'mm';
   const el=document.getElementById('dxfResult');
-  if(!dxfFileContent&&!el){showToast('الرجاء رفع ملف DXF أولاً','error');return;}
+  if(!dxfFileContent){ showToast('الرجاء رفع ملف DXF أولاً','error'); if(el) el.innerHTML='<div class="alert alert-warning" style="margin-top:12px"><i class="fas fa-info-circle"></i> الرجاء رفع ملف DXF أولاً لتحليله.</div>'; return; }
 
-  // Parse DXF LINE entities
+  // v25.5: Parse DXF by group-code/value pairs. A DXF text file is a sequence
+  // of pairs (code line, value line), e.g. 0/LINE, 8/<layer>, 10/<x1>, 20/<y1>,
+  // 11/<x2>, 21/<y2>. The old code read the codes themselves (10, 20, 11, 21)
+  // as coordinates, so every length was bogus and the demo table always won.
   const factor=unit==='mm'?0.001:unit==='cm'?0.01:1;
-  const lines=dxfFileContent?dxfFileContent.split('\n'):[]; 
-  const walls=[];let layer='0';let i=0;
-  while(i<lines.length){
-    const l=lines[i]?.trim();
-    if(l==='8'&&lines[i+1])layer=lines[i+1].trim();
-    if(l==='LINE'){
-      const x1=parseFloat(lines[i+3])||0,y1=parseFloat(lines[i+5])||0;
-      const x2=parseFloat(lines[i+7])||0,y2=parseFloat(lines[i+9])||0;
-      const len=+(Math.sqrt((x2-x1)**2+(y2-y1)**2)*factor/scale*100).toFixed(2);
-      if(len>0.1)walls.push({layer,len});
+  const lines=(dxfFileContent||'').split('\n').map(function(s){return s.trim();}).filter(function(s){return s!=='';});
+  const walls=[];
+  const lenOf=function(x1,y1,x2,y2){return +(Math.sqrt((x2-x1)**2+(y2-y1)**2)*factor/scale*100).toFixed(2);};
+  const pushLen=function(layer,len){ if(len>0.1) walls.push({layer:layer||'0',len:len}); };
+  let ent=null; // {type, layer, x1,y1,x2,y2, pts, closed}
+  let inVertex=false;
+  const flush=function(){
+    if(!ent) return;
+    if(ent.type==='LINE' && ent.x1!=null && ent.x2!=null){
+      pushLen(ent.layer, lenOf(ent.x1, ent.y1||0, ent.x2, ent.y2||0));
+    } else if((ent.type==='LWPOLYLINE'||ent.type==='POLYLINE') && ent.pts && ent.pts.length>1){
+      let tot=0;
+      for(let k=1;k<ent.pts.length;k++) tot+=Math.sqrt((ent.pts[k][0]-ent.pts[k-1][0])**2+(ent.pts[k][1]-ent.pts[k-1][1])**2);
+      if(ent.closed && ent.pts.length>2) tot+=Math.sqrt((ent.pts[0][0]-ent.pts[ent.pts.length-1][0])**2+(ent.pts[0][1]-ent.pts[ent.pts.length-1][1])**2);
+      pushLen(ent.layer, +(tot*factor/scale*100).toFixed(2));
     }
-    i++;
+    ent=null; inVertex=false;
+  };
+  for(let i=0;i+1<lines.length;i+=2){
+    const code=lines[i], val=lines[i+1];
+    if(code==='0'){
+      if(val==='VERTEX' && ent && ent.type==='POLYLINE'){ inVertex=true; continue; }
+      if(val==='SEQEND'){ flush(); continue; }
+      flush();
+      ent={type:val, layer:'0', x1:null, y1:null, x2:null, y2:null, pts:[], closed:false};
+      continue;
+    }
+    if(!ent) continue;
+    if(code==='8'){ ent.layer=val; continue; }
+    if(ent.type==='LINE'){
+      if(code==='10') ent.x1=parseFloat(val);
+      else if(code==='20') ent.y1=parseFloat(val);
+      else if(code==='11') ent.x2=parseFloat(val);
+      else if(code==='21') ent.y2=parseFloat(val);
+    } else if(ent.type==='LWPOLYLINE'){
+      if(code==='10') ent.pts.push([parseFloat(val), null]);
+      else if(code==='20' && ent.pts.length) ent.pts[ent.pts.length-1][1]=parseFloat(val);
+      else if(code==='70') ent.closed=((parseInt(val)||0)%2===1);
+    } else if(ent.type==='POLYLINE'){
+      if(code==='70') ent.closed=((parseInt(val)||0)%2===1);
+      else if(code==='10' && inVertex) ent.pts.push([parseFloat(val), null]);
+      else if(code==='20' && inVertex && ent.pts.length) ent.pts[ent.pts.length-1][1]=parseFloat(val);
+    }
   }
+  flush();
 
   // Group by layer
   const byLayer={};
@@ -18754,7 +18889,7 @@ function ppHandleFile(e, which){
 
 async function ppAnalyze(){
   if(!ppAfterB64){ showToast('ارفع على الأقل صورة الحالة الحالية ("بعد")','error'); return; }
-  if(!DB.get('apiKey') && !getGeminiApiKey()){ showToast('أدخل مفتاح API أولاً من الإعدادات','error'); navigate('apisettings'); return; }
+  if(!DB.get('apiKey') && !getGeminiApiKey()){ if(currentUser && currentUser.role!=='admin'){ showToast('أدوات الذكاء تحتاج مفتاح API يضيفه مدير المنصة — تواصل مع المدير','error'); } else { showToast('أدخل مفتاح API أولاً من الإعدادات','error'); navigate('apisettings'); } return; }
   const desc = document.getElementById('ppDesc')?.value?.trim()||'';
   const resEl = document.getElementById('ppResult');
   if(resEl) resEl.innerHTML = `<div class="ai-msg ai"><i class="fas fa-spinner fa-spin"></i> جاري التحليل...</div>`;
@@ -19067,7 +19202,7 @@ try{loadState();}catch(e){}
     return;
   }
   initBin().then(()=>{ startSharedPolling(); }); // تهيئة وربط Firebase تلقائي
-  try { qsStartUpdateChecks(); } catch(e) {} // فحص التحديثات الداخلية — v25.4
+  try { qsStartUpdateChecks(); } catch(e) {} // فحص التحديثات الداخلية — v25.5
   render();
   // Post-render: initialize dynamic sections
   setTimeout(()=>{
@@ -19258,7 +19393,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'livepricing', icon:'fa-chart-line',  label:'الأسعار'},
     {id:'projectcontrol',icon:'fa-briefcase',label:'إدارة المشاريع'},
     {id:'finalresults',icon:'fa-building',    label:'النواتج'},
-    {id:'sitediary',   icon:'fa-file-alt',    label:'التقارير'},
+    {id:'finalresults',icon:'fa-chart-bar',   label:'التقارير'},
   ];
   const RAIL_ADMIN=[
     ...RAIL_COMMON.slice(0,4),
@@ -19339,6 +19474,9 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'tenders',label:'التنادر والمواصفات',icon:'fa-file-signature',desc:'يساعدك بإعداد ومراجعة وثائق العطاءات (التنادر) والمواصفات الفنية الخاصة بالمناقصات.'},
     {id:'sitearea',label:'ذرعة من صورة الموقع',icon:'fa-vector-square',desc:'تصوّر أرض أو موقع العمل، والنظام يقيس المساحة تقريبياً من الصورة مباشرة دون الحاجة لأدوات مساحية.'},
     {id:'finalresults',label:'النواتج النهائية',icon:'fa-chart-bar',desc:'يجمع لك كل نتائج الحسابات من مختلف الأدوات في تقرير نهائي واحد جاهز للطباعة أو التصدير.'},
+    {id:'notifications',label:'الإشعارات',icon:'fa-bell',desc:'يعرض إشعاراتك (موافقات، ردود على طلباتك، وتنبيهات المنصة) مع زر قراءة الكل.'},
+    {id:'profile',label:'حسابي',icon:'fa-user',desc:'يعرض بيانات حسابك: الاسم والبريد والدور وحالة العضوية وإصدار المنصة.'},
+    {id:'pro',label:'النسخة الاحترافية',icon:'fa-crown',desc:'يوضح مزايا النسخة الاحترافية الكاملة المتوفرة لديك دون أي دفع أو ترقية.'},
     {id:'notes',label:'الملاحظات',icon:'fa-sticky-note',desc:'مساحة لتدوين ملاحظاتك الخاصة بالمشروع وحفظها للرجوع إليها لاحقاً.'},
     {id:'sitediary',label:'يوميات الموقع',icon:'fa-book',desc:'تسجل يومياً ما تم إنجازه بالموقع (أعمال، عمالة، معدات، ملاحظات) كسجل تاريخي منظم لمتابعة سير العمل.'},
     {id:'progressphoto',label:'نسبة الإنجاز بالصور AI',icon:'fa-images',desc:'ترفع صور من موقع العمل، والذكاء الاصطناعي يقدّر نسبة الإنجاز الفعلية للأعمال بناءً على الصورة.'},
@@ -19406,12 +19544,12 @@ body.qs-rail-on #qsFabWrap{display:block}
     });
     h+='<div class="qs-rail-spacer"></div>';
     const initial=uname().charAt(0);
-    h+='<div class="qs-rail-user" onclick="qsOpenFullMenu()" title="حسابي">'
+    h+='<div class="qs-rail-user" onclick="qsRailNav(\'profile\')" title="حسابي">'
       +'<div class="qs-rail-avatar">'+initial+'</div>'
       +'<div class="qs-rail-uname">'+uname()+'</div>'
       +'<div class="qs-rail-urole">'+(isAdminRole()?'مدير النظام':'مهندس كميات')+'</div>'
       +'</div>';
-    h+='<div class="qs-rail-pro" onclick="qsOpenFullMenu()"><i class="fas fa-crown"></i>النسخة<br>الاحترافية</div>';
+    h+='<div class="qs-rail-pro" onclick="qsRailNav(\'pro\')"><i class="fas fa-crown"></i>النسخة<br>الاحترافية</div>';
     rail.innerHTML=h;
     syncBadges();
   }
@@ -19520,7 +19658,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     if(i){ i.focus(); i.scrollIntoView({behavior:'smooth',block:'center'}); }
   };
   window.qsBellClick=function(){
-    qsRailNav(isAdminRole()?'join-requests':'my-requests');
+    qsRailNav('notifications');
   };
   document.addEventListener('click',e=>{
     const box=document.getElementById('qshSearchResults');
@@ -19802,6 +19940,9 @@ body.qs-rail-on .content>.card,body.qs-rail-on .content>div:not(.qsx-topbar):not
     'member-requests-form':['إرسال طلب','fa-paper-plane'],
     'projectcontrol':['إدارة المشاريع والكلفة','fa-briefcase'],
     'my-requests':['طلباتي','fa-inbox'],
+    'notifications':['الإشعارات','fa-bell'],
+    'profile':['حسابي','fa-user'],
+    'pro':['النسخة الاحترافية','fa-crown'],
     'mycert':['شهادتي','fa-certificate'],
     'concrete':['حساب الكميات — الكونكريت','fa-calculator'],
     'excavation':['الحفريات','fa-hard-hat'],
