@@ -909,12 +909,22 @@ async function initBin() {
   }
 }
 
+// v25.5 perf: كل طلب Firebase له مهلة 8 ثوانٍ — طلب معلّق على إنترنت ضعيف
+// كان يبقى مفتوحاً دقائق ويتراكم مع كل استطلاع حتى تتجمد المزامنة كلها.
+async function qsFetchText(url, timeoutMs) {
+  const ctrl = new AbortController();
+  const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, timeoutMs || 8000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) return null;
+    return await r.text();
+  } finally { clearTimeout(to); }
+}
 async function sharedGet(key) {
   try {
-    const r = await fetch(`${FIREBASE_DB_URL}/platform/${key}.json`);
-    if (!r.ok) return null;
-    const data = await r.json();
-    return data; // Firebase يُعيد null إذا لم تكن البيانات موجودة
+    const txt = await qsFetchText(`${FIREBASE_DB_URL}/platform/${key}.json`, 8000);
+    if (txt === null) return null;
+    return JSON.parse(txt); // Firebase يُعيد null إذا لم تكن البيانات موجودة
   } catch(e) { return null; }
 }
 
@@ -947,27 +957,29 @@ async function sharedSetAll(data) {
   } catch(e) { return false; }
 }
 
-// v25.5: polling optimisation — Firebase returns no ETag on this route, so the
-// old If-None-Match/304 path never fired and every 10s poll re-downloaded the
-// whole /platform.json (~250KB, notifications alone ~82%). Two safe wins:
-//  (1) poll the light keys individually every 10s and the heavy
-//      'notifications' key only every 60s (plus on demand when opened);
-//  (2) hash the assembled payload — if identical to the last poll, return
-//      early: no localStorage writes, no re-render at all.
+// v25.5 perf: مزامنة خفيفة لا تجمّد التصفح — لماذا كانت بطيئة؟
+//  (1) كل استطلاع كان يجلب 11 مفتاحاً بلا أي مهلة: طلب واحد معلّق على إنترنت
+//      ضعيف يبقى مفتوحاً دقائق، والاستطلاع التالي يبدأ فوقه، فتتراكم عشرات
+//      الطلبات المعلقة وتتشبع قنوات الاتصال فيتوقف كل شيء عن الحركة.
+//  (2) كل استطلاع كان يعيد تحليل (JSON.parse) وإعادة بناء (JSON.stringify)
+//      كامل البيانات (~225KB) حتى لو لم يتغير شيء.
+// الحل: مهلة 8 ثوانٍ لكل طلب + منع الاستطلاعات المتداخلة + مقارنة النص الخام
+// (raw text) بدل التحليل: الاستطلاع الذي لم يتغير فيه شيء لا يحلّل ولا يكتب
+// ولا يعيد رسم أي شيء — تكلفته على الخيط الرئيسي ~1ms. المفاتيح التي تغيرت
+// وحدها تُحلَّل وتُكتب. الإشعارات الثقيلة كل 60 ثانية كالسابق.
 // Sync semantics are unchanged: every key still syncs, notifications
 // included, just at most 60s stale in the background (fresh on demand).
 const QS_SYNC_LIGHT_KEYS = SHARED_KEYS.filter(function(k){ return k !== 'notifications'; });
-let _lastPlatformHash = null;
 let _lastNotifications = null;
 let _lastNotifSyncAt = 0;
-function qsHashStr(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(16);
-}
-async function sharedGetKeys(keys) {
+let _syncInFlight = false; // مزامنة جارية الآن — لا تبدأ واحدة فوقها
+let _syncCache = {};       // القيم المحلَّلة لكل مفتاح (في الذاكرة — بلا إعادة تحليل)
+let _syncRaw = {};         // النص الخام لكل مفتاح (للكشف الرخيص عن التغيير)
+async function sharedGetKeysRaw(keys) {
   const out = {};
-  const vals = await Promise.all(keys.map(function(k){ return sharedGet(k); }));
+  const vals = await Promise.all(keys.map(function(k){
+    return qsFetchText(`${FIREBASE_DB_URL}/platform/${k}.json`, 8000).catch(function(){ return null; });
+  }));
   keys.forEach(function(k, i){ out[k] = vals[i]; });
   return out;
 }
@@ -988,64 +1000,88 @@ function _showExportBanner(binId) {}
 function _downloadUpdatedFile(binId) { downloadSelf(); }
 
 // مزامنة: جلب الكل مرة واحدة وتحديث localStorage
+// perf: مقارنة النص الخام — المفتاح الذي لم يتغير لا يُحلَّل ولا يُكتب إطلاقاً.
 async function syncFromShared(forceNotif) {
   if (!_binReady) return;
+  if (_syncInFlight) return; // استطلاع سابق ما زال يجري — لا تتراكم الطلبات
+  _syncInFlight = true;
   try {
-    const light = await sharedGetKeys(QS_SYNC_LIGHT_KEYS.concat(['groqApiKey', 'geminiApiKey']));
-    if (!light) return;
+    const raw = await sharedGetKeysRaw(QS_SYNC_LIGHT_KEYS.concat(['groqApiKey', 'geminiApiKey']));
+    if (!raw) return;
+    // keep the admin shared-key auto-update (was in sharedGetAll)
+    try {
+      const gk = raw.groqApiKey ? JSON.parse(raw.groqApiKey) : null;
+      if (typeof gk === 'string' && gk.startsWith('gsk_')) {
+        localStorage.setItem('qe2_apiKey', JSON.stringify(gk));
+      }
+    } catch(e) {}
+    let anyChanged = false;
+    for (const key of QS_SYNC_LIGHT_KEYS) {
+      const txt = raw[key];
+      if (txt === undefined || txt === null) continue;
+      if (txt === _syncRaw[key]) continue; // لم يتغير — بلا تحليل وبلا كتابة وبلا رسم
+      let parsed = null;
+      try { parsed = JSON.parse(txt); } catch(e) { continue; }
+      _syncRaw[key] = txt;
+      _syncCache[key] = parsed;
+      if (!Array.isArray(parsed)) continue;
+      const localStr = localStorage.getItem('qe2_' + key);
+      if (localStr === txt) continue;
+      const oldData = localStr ? JSON.parse(localStr) : [];
+      localStorage.setItem('qe2_' + key, txt);
+      anyChanged = true;
+      if (key === 'joinRequests' && currentUser?.role === 'admin') {
+        const oldPending = Array.isArray(oldData) ? oldData.filter(r => r.status === 'pending').length : 0;
+        const newPending = parsed.filter(r => r.status === 'pending').length;
+        if (newPending > oldPending) {
+          const newest = parsed.filter(r => r.status === 'pending').slice(-1)[0];
+          _fireNewJoinAlert(newest);
+          // أضف إشعاراً محلياً للمدير حتى يظهر في قائمة الإشعارات
+          try {
+            const n = JSON.parse(localStorage.getItem('qe2_notifications') || '[]');
+            const alreadyExists = n.some(x => x.type === 'join' && newest && x.message && x.message.includes(newest.name));
+            if (!alreadyExists && newest) {
+              n.unshift({id: Date.now(), title: 'طلب انضمام جديد', message: newest.name + ' يريد الانضمام للمنصة', forAdmin: true, type: 'join', email: null, createdAt: new Date().toISOString(), read: false});
+              localStorage.setItem('qe2_notifications', JSON.stringify(n));
+            }
+          } catch(ex) {}
+          try { render(); } catch(e) {}
+        }
+      }
+      if (key === 'memberRequests' && currentUser?.role === 'admin') {
+        const oldPending = Array.isArray(oldData) ? oldData.filter(r => r.status === 'pending').length : 0;
+        const newPending = parsed.filter(r => r.status === 'pending').length;
+        if (newPending > oldPending) { try { render(); } catch(e) {} }
+      }
+    }
     // notifications: heavy key — fetch at most once a minute (or on demand)
     const now = Date.now();
     if (forceNotif || _lastNotifications === null || (now - _lastNotifSyncAt) >= 60000) {
-      const n = await sharedGet('notifications');
-      if (Array.isArray(n)) { _lastNotifications = n; _lastNotifSyncAt = now; }
-    }
-    const remote = Object.assign({}, light);
-    if (_lastNotifications !== null) remote.notifications = _lastNotifications;
-    // keep the admin shared-key auto-update (was in sharedGetAll)
-    if (typeof remote.groqApiKey === 'string' && remote.groqApiKey.startsWith('gsk_')) {
-      try { localStorage.setItem('qe2_apiKey', JSON.stringify(remote.groqApiKey)); } catch(e) {}
-    }
-    // hash early-return: identical payload => no writes, no re-render
-    const h = qsHashStr(JSON.stringify(remote));
-    if (h === _lastPlatformHash) return;
-    _lastPlatformHash = h;
-    for (const key of SHARED_KEYS) {
-      if (remote[key] !== undefined && Array.isArray(remote[key])) {
-        const localStr = localStorage.getItem('qe2_' + key);
-        const remoteStr = JSON.stringify(remote[key]);
-        if (localStr !== remoteStr) {
-          const oldData = localStr ? JSON.parse(localStr) : [];
-          localStorage.setItem('qe2_' + key, remoteStr);
-          if (key === 'joinRequests' && currentUser?.role === 'admin') {
-            const oldPending = Array.isArray(oldData) ? oldData.filter(r => r.status === 'pending').length : 0;
-            const newPending = remote[key].filter(r => r.status === 'pending').length;
-            if (newPending > oldPending) {
-              const newest = remote[key].filter(r => r.status === 'pending').slice(-1)[0];
-              _fireNewJoinAlert(newest);
-              // أضف إشعاراً محلياً للمدير حتى يظهر في قائمة الإشعارات
-              try {
-                const n = JSON.parse(localStorage.getItem('qe2_notifications') || '[]');
-                const alreadyExists = n.some(x => x.type === 'join' && newest && x.message && x.message.includes(newest.name));
-                if (!alreadyExists && newest) {
-                  n.unshift({id: Date.now(), title: 'طلب انضمام جديد', message: newest.name + ' يريد الانضمام للمنصة', forAdmin: true, type: 'join', email: null, createdAt: new Date().toISOString(), read: false});
-                  localStorage.setItem('qe2_notifications', JSON.stringify(n));
-                }
-              } catch(ex) {}
-              try { render(); } catch(e) {}
+      try {
+        const ntxt = await qsFetchText(`${FIREBASE_DB_URL}/platform/notifications.json`, 8000);
+        if (ntxt !== null && ntxt !== _syncRaw.notifications) {
+          const nparsed = JSON.parse(ntxt);
+          if (Array.isArray(nparsed)) {
+            _lastNotifications = nparsed;
+            _lastNotifSyncAt = now;
+            _syncRaw.notifications = ntxt;
+            _syncCache.notifications = nparsed;
+            if (localStorage.getItem('qe2_notifications') !== ntxt) {
+              localStorage.setItem('qe2_notifications', ntxt);
+              anyChanged = true;
             }
           }
-          if (key === 'memberRequests' && currentUser?.role === 'admin') {
-            const oldPending = Array.isArray(oldData) ? oldData.filter(r => r.status === 'pending').length : 0;
-            const newPending = remote[key].filter(r => r.status === 'pending').length;
-            if (newPending > oldPending) { try { render(); } catch(e) {} }
-          }
-          try { softUpdate(); } catch(e) {}
+        } else if (ntxt !== null) {
+          _lastNotifSyncAt = now;
         }
-      }
+      } catch(e) {}
     }
+    if (anyChanged) { try { softUpdate(); } catch(e) {} }
     // ===== مراقبة حالة العضو: طرد فوري إذا عُطِّل الحساب =====
-    if (currentUser?.role === 'member' && Array.isArray(remote.members)) {
-      const me = remote.members.find(m => m.id === currentUser.id);
+    if (currentUser?.role === 'member') {
+      const membersArr = (_syncCache.members !== undefined) ? _syncCache.members : DB.getAll('members');
+      if (Array.isArray(membersArr)) {
+      const me = membersArr.find(m => m.id === currentUser.id);
       if (me && me.disabled) {
         currentUser = null;
         localStorage.removeItem('qe2_user');
@@ -1065,20 +1101,25 @@ async function syncFromShared(forceNotif) {
           </div>`;
         return;
       }
+      }
     }
   } catch(e) {}
+  finally { _syncInFlight = false; }
 }
 
 function startSharedPolling() {
   if (_sharedPollingStarted) return;
   _sharedPollingStarted = true;
   syncFromShared(); // مزامنة فورية
-  // كل 10 ثوانٍ بدل 3 — ويتوقف تماماً عند إخفاء الصفحة أو انقطاع الإنترنت
-  setInterval(function(){ if (document.hidden) return; if (navigator.onLine === false) return; syncFromShared(); }, 10000);
+  // كل 15 ثانية — ويتوقف تماماً عند إخفاء الصفحة أو انقطاع الإنترنت
+  setInterval(function(){ if (document.hidden) return; if (navigator.onLine === false) return; syncFromShared(); }, 15000);
 }
 /* ================================================================
    التحديث الداخلي التلقائي — v25.5
-   - يفحص version.json عند الفتح وكل 15 دقيقة.
+   - يفحص version.json عند الفتح وكل 5 ثوانٍ (ملف صغير ~287 بايت).
+   - الفحص التلقائي خفيف: يتخطى عند انقطاع الإنترنت أو إخفاء الصفحة،
+     ولا يعيد رسم الشريط إذا كان معروضاً لنفس الإصدار، ولا يتداخل
+     مع فحص سابق ما زال يجري (مهلة 8 ثوانٍ).
    - الويب: زر "تحديث الآن" يعيد تحميل الصفحة متجاوزاً الكاش.
    - تطبيق APK: الزر يفتح رابط تحميل APK الجديد (WebView لا يستطيع
      استبدال ملفه المضمّن بنفسه).
@@ -1102,6 +1143,11 @@ function qsIsNewer(remote, current) {
 function qsShowUpdateBanner(info) {
   try {
     if (localStorage.getItem('qs_update_dismissed_' + info.version)) return;
+    // banner already showing for this version — do not rewrite it every 5s
+    if (window._qsPendingUpdate && window._qsPendingUpdate.version === info.version) {
+      const existing = document.getElementById('qsUpdateBanner');
+      if (existing && existing.style.display !== 'none') return;
+    }
     let bar = document.getElementById('qsUpdateBanner');
     if (!bar) {
       bar = document.createElement('div');
@@ -1156,6 +1202,15 @@ function qsUpdateLater() {
   } catch(e) {}
 }
 async function qsCheckUpdate(manual) {
+  // auto mode only: skip when offline or tab hidden, and skip if a previous
+  // auto check started less than 4s ago (it may still be in flight — the
+  // fetch timeout is 8s, longer than the 5s interval). Manual checks always run.
+  if (!manual) {
+    if (navigator.onLine === false || document.hidden) return null;
+    const _nowMs = Date.now();
+    if (_nowMs - _qsLastUpdateCheckAt < 4000) return null;
+    _qsLastUpdateCheckAt = _nowMs;
+  }
   // v25.5: status is shown both in admin settings (#qsUpdateStatus) and on the
   // dashboard card visible to all roles (#qsUpdateStatusDash)
   const setStatus = function(html){
@@ -1183,10 +1238,11 @@ async function qsCheckUpdate(manual) {
     return null;
   }
 }
+let _qsLastUpdateCheckAt = 0; // لمنع تداخل فحصين تلقائيين (المهلة 8ث > الفاصل 5ث)
 function qsStartUpdateChecks() {
   try {
     setTimeout(function(){ qsCheckUpdate(false); }, 2500);
-    setInterval(function(){ qsCheckUpdate(false); }, 15 * 60 * 1000);
+    setInterval(function(){ qsCheckUpdate(false); }, 5 * 1000);
   } catch(e) {}
 }
 
@@ -2124,6 +2180,38 @@ function checkRequestStatus(){
 
 function renderApp(app){
   const isAdmin=currentUser?.role==='admin';
+  // perf (CapCut-fast navigation): the shell (sidebar ~50 items + header) is
+  // identical on every page — rebuilding it on every tap is what made taps
+  // feel slow. Rebuild it only when the user/role changes; on navigation only
+  // swap the page content and the active highlight. This also skips the 3 big
+  // JSON.parses (notifications/joinRequests/memberRequests) per navigation.
+  const _shellKey = (currentUser?.name || '') + '|' + currentUser?.role;
+  if (app.querySelector('#mainSidebar') && app.dataset.qsShellFor === _shellKey) {
+    const contentEl = app.querySelector('.main-content .content');
+    if (contentEl) {
+      if (currentPage === 'dashboard' && window.render && window.render.__qsHooked) {
+        contentEl.innerHTML = ''; // the render hook's applyHome() fills homeHTML() right after
+      } else {
+        contentEl.innerHTML = renderToolInfoBanner(currentPage) + renderPage();
+      }
+    }
+    app.querySelectorAll('.nav-btn').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('onclick') === "navigateAndClose('" + currentPage + "')");
+    });
+    try { softUpdate(); } catch(e) {}
+    // admin API-key button lives in the cached header — refresh its state in place
+    try {
+      const kBtn = app.querySelector('[title="إعدادات API"]');
+      if (kBtn && isAdmin) {
+        const k = DB.get('apiKey', '');
+        kBtn.style.background = k ? 'rgba(29,184,122,.15)' : 'rgba(224,62,62,.15)';
+        kBtn.style.borderColor = k ? 'var(--ok)' : 'var(--err)';
+        kBtn.style.color = k ? 'var(--ok)' : 'var(--err)';
+        kBtn.innerHTML = '<i class="fas fa-key"></i>' + (k ? 'API مُفعَّل ✅' : 'API غير مُعيَّن ⚠️');
+      }
+    } catch(e) {}
+    return;
+  }
   const notifs=DB.getAll('notifications');
   const unread=notifs.filter(n=>(n.forAdmin&&isAdmin)||(n.email===currentUser?.email)).filter(n=>!n.read).length;
   const joinReqs=DB.getAll('joinRequests');
@@ -2321,11 +2409,32 @@ function renderApp(app){
       <div class="content">${renderToolInfoBanner(currentPage)}${renderPage()}</div>
     </div>
   </div>`;
+  app.dataset.qsShellFor = _shellKey;
 }
 
 function toggleNotif(){
   const p=document.getElementById('notifPanel');
-  if(p)p.style.display=p.style.display==='none'?'block':'none';
+  if(!p)return;
+  if(p.style.display==='none'){
+    // perf: the dropdown list was baked into every render — refresh it lazily
+    // on open instead, so navigation never pays for it.
+    try{
+      const isAdmin=currentUser?.role==='admin';
+      const _sc=(typeof _syncCache!=='undefined')?_syncCache:{};
+      const all=(_sc.notifications!==undefined)?_sc.notifications:DB.getAll('notifications');
+      const list=all.filter(n=>(n.forAdmin&&isAdmin)||(n.email===currentUser?.email)).slice(0,10);
+      const bodyEl=p.querySelector('div[style*="max-height:280px"]');
+      if(bodyEl){
+        bodyEl.innerHTML=list.map(n=>`
+                <div style="padding:11px 14px;border-bottom:1px solid var(--bd);${!n.read?'background:rgba(232,160,32,.04)':''}">
+                  <div style="font-size:12px;font-weight:700;color:var(--tx)">${n.title}</div>
+                  <div style="font-size:11px;color:var(--tm);margin-top:2px">${n.message}</div>
+                  <div style="font-size:10px;color:var(--tm);margin-top:4px">${fmtTime(n.createdAt)}</div>
+                </div>`).join('')||'<div style="padding:30px;text-align:center;color:var(--tm)">لا توجد إشعارات</div>';
+      }
+    }catch(e){}
+  }
+  p.style.display=p.style.display==='none'?'block':'none';
 }
 
 // ===== شريط شرح الأداة — قابل للطي، لا يعيق الرؤية ولا أوامر التطبيق =====
@@ -2614,6 +2723,9 @@ function renderDashboard(){
 }
 
 // ===== ADMIN PAGES =====
+// perf: القوائم الطويلة تُعرض على دفعات (60 في البداية) حتى لا تتجمد الصفحة
+let _qsJoinLimit = 60;
+function qsShowMoreJoin(){ _qsJoinLimit += 60; render(); }
 function renderJoinRequests(){
   const reqs=DB.getAll('joinRequests');
   const pending=reqs.filter(r=>r.status==='pending');
@@ -2622,7 +2734,7 @@ function renderJoinRequests(){
   <div class="card">
     <div class="card-header"><i class="fas fa-user-plus"></i> طلبات الانضمام ${pending.length>0?`<span class="pulse" style="margin-right:auto;background:var(--err);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px">${pending.length} جديد</span>`:''}</div>
     ${pending.length===0?`<div style="text-align:center;padding:40px;color:var(--tm)"><i class="fas fa-user-check" style="font-size:40px;opacity:.4;margin-bottom:12px"></i><p>لا توجد طلبات معلقة</p></div>`:''}
-    ${pending.map(r=>`
+    ${pending.slice(0,_qsJoinLimit).map(r=>`
     <div style="background:var(--card2);border:1px solid var(--warn);border-radius:12px;padding:18px;margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;margin-bottom:14px">
         <div><h3 style="font-size:15px;color:var(--tx);margin-bottom:4px">${r.name}</h3>
@@ -2637,10 +2749,11 @@ function renderJoinRequests(){
       </div>
     </div>`).join('')}
     ${done.length>0?`<h4 style="color:var(--tm);margin:20px 0 12px;font-size:12px">السابقة (${done.length})</h4>
-    ${done.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card2);border-radius:8px;margin-bottom:8px">
+    ${done.slice(0,_qsJoinLimit).map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--card2);border-radius:8px;margin-bottom:8px">
       <div><div style="font-size:13px;font-weight:600">${r.name}</div><div style="font-size:11px;color:var(--tm)">${r.email}</div></div>
       <span class="badge ${r.status==='approved'?'badge-approved':'badge-rejected'}">${r.status==='approved'?'مقبول':'مرفوض'}</span>
     </div>`).join('')}`:''}
+    ${(pending.length>_qsJoinLimit||done.length>_qsJoinLimit)?`<div style="text-align:center;margin-top:10px"><button onclick="qsShowMoreJoin()" class="btn btn-ghost btn-sm">عرض المزيد (${Math.max(pending.length,done.length)-_qsJoinLimit} متبقية)</button></div>`:''}
   </div>`;
 }
 
@@ -2665,6 +2778,8 @@ function renderMemberRequests(){
   </div>`;
 }
 
+let _qsMembersLimit = 60;
+function qsShowMoreMembers(){ _qsMembersLimit += 60; render(); }
 function renderMembersList(){
   const members=DB.getAll('members');
   return`
@@ -2672,7 +2787,7 @@ function renderMembersList(){
     <div class="card-header"><i class="fas fa-users"></i> الأعضاء (${members.length})</div>
     ${members.length===0?`<div style="text-align:center;padding:40px;color:var(--tm)">لا يوجد أعضاء بعد</div>`:`
     <table><thead><tr><th>#</th><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
-    ${members.map((m,i)=>`<tr>
+    ${members.slice(0,_qsMembersLimit).map((m,i)=>`<tr>
       <td>${i+1}</td>
       <td style="font-weight:600">${m.name}</td>
       <td style="font-size:12px">${m.email}</td>
@@ -2686,7 +2801,8 @@ function renderMembersList(){
         <button onclick="kickMember(${m.id})" style="padding:5px 10px;background:rgba(224,62,62,.15);border:1px solid var(--err);border-radius:6px;color:var(--err);cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif" title="طرد العضو نهائياً">🚫 طرد</button>
       </div></td>
     </tr>`).join('')}
-    </tbody></table>`}
+    </tbody></table>
+    ${members.length>_qsMembersLimit?`<div style="text-align:center;margin-top:10px"><button onclick="qsShowMoreMembers()" class="btn btn-ghost btn-sm">عرض المزيد (${members.length-_qsMembersLimit} متبقية)</button></div>`:''}`}
   </div>`;
 }
 
@@ -2734,6 +2850,8 @@ function renderMyRequests(){
 
 
 // ===== الإشعارات — صفحة حقيقية تعرض إشعارات المستخدم (قراءة فقط) =====
+let _qsNotifLimit = 60;
+function qsShowMoreNotifs(){ _qsNotifLimit += 60; render(); }
 function renderNotifications(){
   const isAdmin=currentUser?.role==='admin';
   const notifs=DB.getAll('notifications').filter(n=>(n.forAdmin&&isAdmin)||(n.email===currentUser?.email));
@@ -2742,12 +2860,13 @@ function renderNotifications(){
   <div class="card">
     <div class="card-header"><i class="fas fa-bell"></i> الإشعارات (${notifs.length}) ${unread>0?`<span style="margin-right:auto;background:var(--err);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px">${unread} غير مقروء</span>`:''}</div>
     ${unread>0?`<div style="margin-bottom:12px"><button onclick="markAllRead()" class="btn btn-primary btn-sm"><i class="fas fa-check-double"></i> قراءة الكل</button></div>`:''}
-    ${notifs.length===0?`<div style="text-align:center;padding:40px;color:var(--tm)"><i class="fas fa-bell-slash" style="font-size:40px;opacity:.4;margin-bottom:12px"></i><p>لا توجد إشعارات</p></div>`:notifs.map(n=>`
+    ${notifs.length===0?`<div style="text-align:center;padding:40px;color:var(--tm)"><i class="fas fa-bell-slash" style="font-size:40px;opacity:.4;margin-bottom:12px"></i><p>لا توجد إشعارات</p></div>`:notifs.slice(0,_qsNotifLimit).map(n=>`
     <div style="padding:12px 14px;border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;${!n.read?'background:rgba(232,160,32,.05)':''}">
       <div style="font-size:13px;font-weight:700;color:var(--tx)">${pcEscape(n.title||'')}</div>
       <div style="font-size:12px;color:var(--tm);margin-top:3px;line-height:1.8">${pcEscape(n.message||'')}</div>
       <div style="font-size:11px;color:var(--tm);margin-top:5px">${n.createdAt?fmtTime(n.createdAt):''}</div>
     </div>`).join('')}
+    ${notifs.length>_qsNotifLimit?`<div style="text-align:center;margin-top:6px"><button onclick="qsShowMoreNotifs()" class="btn btn-ghost btn-sm">عرض المزيد (${notifs.length-_qsNotifLimit} متبقية)</button></div>`:''}
   </div>`;
 }
 
@@ -13463,11 +13582,14 @@ function softUpdate(){
   if(!currentUser)return;
   try{
     const isAdmin=currentUser.role==='admin';
-    const notifs=DB.getAll('notifications');
+    // perf: use the in-memory sync cache when available — avoids re-parsing
+    // ~150KB of JSON from localStorage on every changed poll.
+    const _sc = (typeof _syncCache !== 'undefined') ? _syncCache : {};
+    const notifs=(_sc.notifications!==undefined)?_sc.notifications:DB.getAll('notifications');
     const unread=notifs.filter(n=>(n.forAdmin&&isAdmin)||(n.email===currentUser?.email)).filter(n=>!n.read).length;
     document.querySelectorAll('.bell-unread').forEach(el=>{el.textContent=unread;el.style.display=unread>0?'flex':'none';});
-    const joinReqs=DB.getAll('joinRequests');
-    const memReqs=DB.getAll('memberRequests');
+    const joinReqs=(_sc.joinRequests!==undefined)?_sc.joinRequests:DB.getAll('joinRequests');
+    const memReqs=(_sc.memberRequests!==undefined)?_sc.memberRequests:DB.getAll('memberRequests');
     const pJoin=joinReqs.filter(r=>r.status==='pending').length;
     const pMem=memReqs.filter(r=>r.status==='pending').length;
     const jEl=document.getElementById('badge-join-requests');
