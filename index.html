@@ -795,7 +795,7 @@ details.tool-help .tool-help-body b{color:var(--tx)}
       <div style="font-weight:700;color:var(--ok);margin-bottom:6px"><i class="fas fa-check-double"></i> مميزات Firebase:</div>
       <div><i class="fas fa-bolt" style="color:var(--acc);margin-left:6px"></i> طلب الانضمام يصل للمدير خلال ثوانٍ مع تنبيه صوتي</div>
       <div><i class="fas fa-users" style="color:var(--acc);margin-left:6px"></i> الأعضاء والطلبات مشتركة بين كل الأجهزة</div>
-      <div><i class="fas fa-shield-alt" style="color:var(--acc);margin-left:6px"></i> قواعد Firebase مضبوطة على true — الكل يقرأ ويكتب</div>
+      <div><i class="fas fa-shield-alt" style="color:var(--acc);margin-left:6px"></i> ⚠️ تحذير: قواعد Firebase مفتوحة (true) — أي شخص لديه الرابط يستطيع قراءة وتعديل كل البيانات وكلمات المرور. غيّر القواعد في Firebase Console قبل مشاركة المنصة</div>
     </div>
   </div></div>
     </div>
@@ -889,8 +889,8 @@ async function initBin() {
     _binReady = true;
     _binConfig = { dbUrl: FIREBASE_DB_URL }; // للتوافق
   } catch(e) {
-    // حاول على أي حال
-    _binReady = true;
+    // فشل الاتصال — لا ندّعي أن المزامنة جاهزة
+    _binReady = false;
     _binConfig = { dbUrl: FIREBASE_DB_URL };
   }
 }
@@ -1058,39 +1058,6 @@ async function setupBin() {
   } catch(e) {
     if(el) el.innerHTML=`<div class="alert alert-error"><i class="fas fa-times-circle"></i> خطأ: ${e.message}</div>`;
   }
-}
-
-async function refreshSharedData() {
-  await syncFromShared();
-  await updateSharedDataStatus();
-  showToast('✅ تم التحديث','success');
-}
-
-async function pushAllToShared() {
-  if (!_binReady) return;
-  showToast('جارٍ رفع البيانات...','info');
-  const all = {};
-  for (const k of SHARED_KEYS) { const v = DB._local(k); if (v !== null) all[k] = v; }
-  const ok = await sharedSetAll(all);
-  if(ok) showToast('✅ تمت المزامنة','success');
-  else showToast('تعذّر الرفع','error');
-}
-
-async function updateSharedDataStatus() {
-  const el = document.getElementById('sharedDataStatus');
-  if(!el) return;
-  if(!_binReady){ el.innerHTML='<div class="alert alert-warning">لم يتم إعداد الـ Bin بعد</div>'; return; }
-  try {
-    const all = await sharedGetAll();
-    if(!all){ el.innerHTML='<div class="alert alert-error">تعذّر الاتصال</div>'; return; }
-    const members = all.members||[], joinReqs = all.joinRequests||[], memReqs = all.memberRequests||[], notifs = all.notifications||[];
-    el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:var(--acc)">${members.length}</div><div style="color:var(--tm)">عضو</div></div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:var(--acc)">${joinReqs.filter(r=>r.status==='pending').length}</div><div style="color:var(--tm)">طلب معلَّق</div></div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:var(--acc)">${memReqs.filter(r=>r.status==='pending').length}</div><div style="color:var(--tm)">طلب عضو</div></div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:var(--acc)">${notifs.filter(n=>!n.read).length}</div><div style="color:var(--tm)">إشعار جديد</div></div>
-    </div>`;
-  } catch(e) { el.innerHTML='<div class="alert alert-error">خطأ في جلب البيانات</div>'; }
 }
 
 function disableSharedData(){
@@ -1640,17 +1607,6 @@ function exportToExcel(data,sheetName,filename){
 // ===== SAND/CEMENT/GRAVEL HELPERS =====
 // Iraqi spec: bag=50kg, ratio 1:2:4 for normal concrete
 // calcMaterials is redefined below in the structural module with full code support
-function calcMaterials(volM3, mixRatio='1:2:4'){
-  // Legacy stub — overridden by structural module below
-  const cementKg=Math.round(volM3*350);
-  const cementBags=Math.ceil(cementKg/50);
-  const parts=mixRatio.split(':').map(Number);
-  const totalParts=parts.reduce((a,b)=>a+b,0);
-  const sandM3=+(volM3*parts[1]/totalParts*1.3).toFixed(2);
-  const gravelM3=+(volM3*parts[2]/totalParts*1.3).toFixed(2);
-  return{cementKg,cementBags,sandM3,gravelM3,bagKg:50};
-}
-
 // ===== SHARED DATA CONSENT =====
 let _sharedDataConsented = false;
 
@@ -2288,7 +2244,7 @@ function renderAPISettings(){
       <div style="font-weight:700;color:var(--ok);margin-bottom:6px"><i class="fas fa-check-double"></i> مميزات Firebase:</div>
       <div><i class="fas fa-bolt" style="color:var(--acc);margin-left:6px"></i> طلب الانضمام يصل للمدير خلال ثوانٍ مع تنبيه صوتي</div>
       <div><i class="fas fa-users" style="color:var(--acc);margin-left:6px"></i> الأعضاء والطلبات مشتركة بين كل الأجهزة تلقائياً</div>
-      <div><i class="fas fa-shield-alt" style="color:var(--acc);margin-left:6px"></i> لا يحتاج API Key — يعمل مباشرةً بقواعد Firebase المفتوحة</div>
+      <div><i class="fas fa-shield-alt" style="color:var(--acc);margin-left:6px"></i> ⚠️ تحذير: يعمل بقواعد Firebase المفتوحة — أي شخص لديه الرابط يستطيع قراءة وتعديل كل البيانات وكلمات المرور</div>
     </div>
 
     <div style="background:linear-gradient(135deg,rgba(232,160,32,.07),rgba(245,188,69,.03));border:1px solid rgba(232,160,32,.25);border-radius:14px;padding:22px;margin-top:20px">
@@ -2390,7 +2346,7 @@ async function saveAnthropicKey(){
 function saveAPIKey(){showToast("المنصة تعمل محلياً بالكامل ✅","success");}
 function deleteAPIKey(){
   if(!confirm('هل تريد حذف مفتاح API؟ ستتوقف جميع أدوات الذكاء الاصطناعي.'))return;
-  DB.set('apiKey','');ANTHROPIC_API_KEY='';
+  DB.set('apiKey','');
   showToast('تم حذف المفتاح','info');render();
 }
 
@@ -3245,9 +3201,9 @@ function calcExcavation(){
   const volDispose = +(Math.max(0, volBulk - volRefillBulk)).toFixed(3);
   const trucksDispose = Math.ceil(volDispose / truck);
 
-  // لبادة خرسانية 10سم: V = L × W × 0.10  (حسب المعادلة V = L × W × T)
+  // لبادة خرسانية 10سم: V = Lnet × Wnet × 0.10 (الأبعاد الصافية مع سماحية العمل)
   const bedThick = 0.10;
-  const bedVol = +(L*W*bedThick*N).toFixed(3);
+  const bedVol = +(Lnet*Wnet*bedThick*N).toFixed(3);
   const bedMat = calcMaterials(bedVol,'1:2:4');
 
   const data=[
@@ -3280,9 +3236,9 @@ function calcExcavation(){
 // ============================================================
 const BRICK_SPECS={
   // ===== طابوق =====
-  iq_half:    {name:'طابوق اعتيادي — 24×11.5×7.5 سم',  perM2:108,  thickness:0.115},
-  iq_jumhuri: {name:'طابوق جمهوري — 24×11.5×5.5 سم',   perM2:108,  thickness:0.115},
-  iq_red:     {name:'طابوق أحمر — 24×11.5×7.5 سم',     perM2:108,  thickness:0.115},
+  iq_half:    {name:'طابوق اعتيادي — 24×11.5×7.5 سم',  perM2:50,  thickness:0.115},
+  iq_jumhuri: {name:'طابوق جمهوري — 24×11.5×5.5 سم',   perM2:60,  thickness:0.115},
+  iq_red:     {name:'طابوق أحمر — 24×11.5×7.5 سم',     perM2:50,  thickness:0.115},
   // ===== بلوك =====
   blk_solid:  {name:'بلوك مصمت — 40×20×20 سم',         perM2:12.5, thickness:0.20},
   blk_hollow: {name:'بلوك مفرغ — 40×20×20 سم',         perM2:12.5, thickness:0.20},
@@ -3455,7 +3411,7 @@ function calcBrickwork(){
       ['سماكة الجدار', (sp.thickness*100).toFixed(0), 'سم'],
       ['حجم الجدار  (Anet × T)', wallVol, 'م³'],
       ['── عدد الوحدات ──','',''],
-      ['عدد الوحدات قبل الهدر  (Anet × 108 قطعة/م²)', unitsNet, 'وحدة'],
+      ['عدد الوحدات قبل الهدر  (Anet × '+sp.perM2+' قطعة/م²)', unitsNet, 'وحدة'],
       ['هدر ('+waste+'%)', unitsTotal-unitsNet, 'وحدة'],
       ['إجمالي الوحدات  (N × (1+Waste%))', unitsTotal, 'وحدة'],
       ['── مونة البناء (نسبة خلط '+mortarMix+') ──','',''],
@@ -6631,7 +6587,6 @@ function rpGetApiKey() {
       || (document.getElementById('settingsApiKey')?.value||'').trim()
       || (document.getElementById('rpApiKey')?.value||'').trim()
       || localStorage.getItem('groqApiKey')
-      || DEFAULT_KEY
       || '';
 }
 
@@ -7752,8 +7707,7 @@ function prExportPDF() {
 // ─── Init for Plan Reader page ─────────────────────────
 function rpPrInit() {
   // Load saved API key (fallback to default)
-  const DEFAULT_KEY = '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';
-  const saved = localStorage.getItem('groqApiKey') || DEFAULT_KEY;
+  const saved = localStorage.getItem('groqApiKey') || ''; // لا يوجد مفتاح افتراضي مضمّن — يُدخل المفتاح من الإعدادات
   if (saved) {
     localStorage.setItem('groqApiKey', saved); // ensure persisted
     const field = document.getElementById('prApiKey');
@@ -19987,7 +19941,7 @@ body.qs-rail-on .content>.card,body.qs-rail-on .content>div:not(.qsx-topbar):not
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
     try {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* ملف sw.js غير مرفوع — عادي */ });
+      /* sw.js غير موجود في هذا التطبيق أحادي الملف — تم تعطيل تسجيل Service Worker لتجنب خطأ 404 */
     } catch (_) {}
   }
 
