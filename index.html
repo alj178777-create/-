@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.5 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.6 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.5) ▼
-const QS_APP_VERSION = '25.5';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.6) ▼
+const QS_APP_VERSION = '25.6';
 // داخل تطبيق APK تُحمَّل الصفحة من file:// فلا يمكن قراءة version.json محلياً،
 // لذلك يُجلب من موقع GitHub Pages مباشرة. على الويب يُقرأ من نفس المجلد.
 const QS_VERSION_URL = (location.protocol === 'file:')
@@ -2532,7 +2532,7 @@ function renderAPISettings(){
           <button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button>
         </div>
         <div id="srvTestResults" style="margin-top:12px;font-size:12.5px;line-height:2.1">لم يتم الفحص بعد — اضغط الزر أعلاه.</div>
-        <div id="qsUpdateStatus" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v25.5 — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
+        <div id="qsUpdateStatus" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v25.6 — يُفحص تلقائياً عند الفتح وكل 5 ثوانٍ.</div>
       </div>
 
     <div style="background:linear-gradient(135deg,rgba(249,115,22,.07),rgba(251,146,60,.03));border:1px solid rgba(249,115,22,.2);border-radius:14px;padding:22px;margin-bottom:20px">
@@ -2697,7 +2697,7 @@ function renderDashboard(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
       <button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button>
     </div>
-    <div id="qsUpdateStatusDash" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v${QS_APP_VERSION} — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
+    <div id="qsUpdateStatusDash" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v${QS_APP_VERSION} — يُفحص تلقائياً عند الفتح وكل 5 ثوانٍ.</div>
   </div>
   ${isAdmin?`
   <div class="stats-grid">
@@ -3099,6 +3099,50 @@ function checkRebarRatio(ratio, min, max, elementName) {
 // ============================================================
 // ===== CONCRETE PAGE =====
 // ============================================================
+// v25.5: حفظ مدخلات الكونكريت محلياً (localStorage فقط) فتبقى عند التنقل بين الصفحات
+function qsSaveConcreteInputs(){
+  try{
+    const v={};
+    ['cElemType','cShape','cL','cW','cT','cN','cMix','cTruck','cDeduct','cDiam','cTrapL'].forEach(function(id){
+      const el=document.getElementById(id); if(el) v[id]=el.value;
+    });
+    localStorage.setItem('qs_concrete_inputs', JSON.stringify(v));
+  }catch(e){}
+}
+function qsLoadConcreteInputs(){
+  try{ return JSON.parse(localStorage.getItem('qs_concrete_inputs')||'{}')||{}; }catch(e){ return {}; }
+}
+function qsConcVal(id, def){
+  try{
+    const s=qsLoadConcreteInputs();
+    const v=s[id];
+    if(v===undefined||v===null||v==='') return def;
+    return String(v).replace(/"/g,'&quot;');
+  }catch(e){ return def; }
+}
+function qsConcSel(id, val){ return qsConcVal(id,'')===val ? ' selected' : ''; }
+function qsConcreteShapeInputsHTML(shape){
+  if(shape==='cylinder'){
+    return `<div class="grid-2">
+      <div class="field"><label>القطر (م)</label><input type="number" id="cDiam" placeholder="0.40" step="0.01" min="0" value="${qsConcVal('cDiam','0.40')}" oninput="qsSaveConcreteInputs()"></div>
+      <div class="field"><label>الارتفاع (م)</label><input type="number" id="cT" value="${qsConcVal('cT','3')}" step="0.01" min="0" oninput="qsSaveConcreteInputs()"></div>
+    </div>`;
+  }
+  if(shape==='trapezoidal'){
+    return `<div class="grid-4">
+      <div class="field"><label>القاعدة الكبرى (م)</label><input type="number" id="cL" placeholder="2" step="0.01" min="0" value="${qsConcVal('cL','2')}" oninput="qsSaveConcreteInputs()"></div>
+      <div class="field"><label>القاعدة الصغرى (م)</label><input type="number" id="cW" placeholder="1" step="0.01" min="0" value="${qsConcVal('cW','1')}" oninput="qsSaveConcreteInputs()"></div>
+      <div class="field"><label>الارتفاع (م)</label><input type="number" id="cT" value="${qsConcVal('cT','0.5')}" step="0.01" min="0" oninput="qsSaveConcreteInputs()"></div>
+      <div class="field"><label>الطول (م)</label><input type="number" id="cTrapL" value="${qsConcVal('cTrapL','5')}" step="0.01" min="0" oninput="qsSaveConcreteInputs()"></div>
+    </div>`;
+  }
+  return `<div class="grid-3">
+    <div class="field"><label>الطول (م)</label><input type="number" id="cL" placeholder="0" step="0.01" min="0" value="${qsConcVal('cL','')}" oninput="qsSaveConcreteInputs()"></div>
+    <div class="field"><label>العرض (م)</label><input type="number" id="cW" placeholder="0" step="0.01" min="0" value="${qsConcVal('cW','')}" oninput="qsSaveConcreteInputs()"></div>
+    <div class="field"><label>السماكة / الارتفاع (م)</label><input type="number" id="cT" value="${qsConcVal('cT','0.20')}" step="0.01" min="0" oninput="qsSaveConcreteInputs()"></div>
+  </div>`;
+}
+
 function renderConcrete(){
   const code = getCode();
   return `
@@ -3112,50 +3156,44 @@ function renderConcrete(){
 
     <div class="grid-2">
       <div class="field"><label>نوع العنصر الإنشائي</label>
-        <select id="cElemType" onchange="updateConcreteAdvice()">
-          <option value="slab">بلاطة (Slab)</option>
-          <option value="beam">كمرة (Beam)</option>
-          <option value="column">عمود (Column)</option>
-          <option value="footing">قاعدة (Footing)</option>
-          <option value="wall">جدار (Wall)</option>
-          <option value="stair">درج (Stair)</option>
-          <option value="general">عام (General)</option>
+        <select id="cElemType" onchange="updateConcreteAdvice();qsSaveConcreteInputs()">
+          <option value="slab"${qsConcSel('cElemType','slab')}>بلاطة (Slab)</option>
+          <option value="beam"${qsConcSel('cElemType','beam')}>كمرة (Beam)</option>
+          <option value="column"${qsConcSel('cElemType','column')}>عمود (Column)</option>
+          <option value="footing"${qsConcSel('cElemType','footing')}>قاعدة (Footing)</option>
+          <option value="wall"${qsConcSel('cElemType','wall')}>جدار (Wall)</option>
+          <option value="stair"${qsConcSel('cElemType','stair')}>درج (Stair)</option>
+          <option value="general"${qsConcSel('cElemType','general')}>عام (General)</option>
         </select>
       </div>
       <div class="field"><label>الشكل الهندسي</label>
-        <select id="cShape" onchange="updateConcreteShape()">
-          <option value="rect">مستطيل / بلاطة</option>
-          <option value="cylinder">أسطواني (عمود دائري)</option>
-          <option value="trapezoidal">شبه منحرف (قنوات)</option>
+        <select id="cShape" onchange="updateConcreteShape();qsSaveConcreteInputs()">
+          <option value="rect"${qsConcSel('cShape','rect')}>مستطيل / بلاطة</option>
+          <option value="cylinder"${qsConcSel('cShape','cylinder')}>أسطواني (عمود دائري)</option>
+          <option value="trapezoidal"${qsConcSel('cShape','trapezoidal')}>شبه منحرف (قنوات)</option>
         </select>
       </div>
     </div>
 
-    <div id="cShapeInputs">
-      <div class="grid-3">
-        <div class="field"><label>الطول (م)</label><input type="number" id="cL" placeholder="0" step="0.01" min="0"></div>
-        <div class="field"><label>العرض (م)</label><input type="number" id="cW" placeholder="0" step="0.01" min="0"></div>
-        <div class="field"><label>السماكة / الارتفاع (م)</label><input type="number" id="cT" value="0.20" step="0.01" min="0"></div>
-      </div>
-    </div>
+    <div id="cShapeInputs">${qsConcreteShapeInputsHTML(qsConcVal('cShape','rect'))}</div>
 
     <div class="grid-3">
-      <div class="field"><label>العدد</label><input type="number" id="cN" value="1" min="1"></div>
+      <div class="field"><label>العدد</label><input type="number" id="cN" value="${qsConcVal('cN','1')}" min="1" oninput="qsSaveConcreteInputs()"></div>
       <div class="field"><label>نسبة الخلط</label>
-        <select id="cMix">
-          <option value="1:2:4">1:2:4 — عادي (C20)</option>
-          <option value="1:1.5:3">1:1.5:3 — M25/C25</option>
-          <option value="1:1:2">1:1:2 — M30/C30 — هيكلي</option>
+        <select id="cMix" onchange="qsSaveConcreteInputs()">
+          <option value="1:2:4"${qsConcSel('cMix','1:2:4')}>1:2:4 — عادي (C20)</option>
+          <option value="1:1.5:3"${qsConcSel('cMix','1:1.5:3')}>1:1.5:3 — M25/C25</option>
+          <option value="1:1:2"${qsConcSel('cMix','1:1:2')}>1:1:2 — M30/C30 — هيكلي</option>
         </select>
       </div>
-      <div class="field"><label>حجم سيارة الرمل/الحصى (م³)</label><input type="number" id="cTruck" value="6" step="0.5" min="1"></div>
+      <div class="field"><label>حجم سيارة الرمل/الحصى (م³)</label><input type="number" id="cTruck" value="${qsConcVal('cTruck','6')}" step="0.5" min="1" oninput="qsSaveConcreteInputs()"></div>
     </div>
 
     <div id="concreteAdviceBox" style="background:rgba(232,160,32,.07);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--acl);display:none"></div>
 
     <div class="field">
       <label>خصم الفتحات (م³)</label>
-      <input type="number" id="cDeduct" value="0" step="0.01" min="0" placeholder="0">
+      <input type="number" id="cDeduct" value="${qsConcVal('cDeduct','0')}" step="0.01" min="0" placeholder="0" oninput="qsSaveConcreteInputs()">
     </div>
 
     <button class="btn btn-primary" onclick="calcConcrete()"><i class="fas fa-calculator"></i> احسب الكميات</button>
@@ -3167,25 +3205,8 @@ function updateConcreteShape(){
   const shape = document.getElementById('cShape')?.value || 'rect';
   const el = document.getElementById('cShapeInputs');
   if (!el) return;
-  if (shape === 'rect') {
-    el.innerHTML = `<div class="grid-3">
-      <div class="field"><label>الطول (م)</label><input type="number" id="cL" placeholder="0" step="0.01" min="0"></div>
-      <div class="field"><label>العرض (م)</label><input type="number" id="cW" placeholder="0" step="0.01" min="0"></div>
-      <div class="field"><label>السماكة / الارتفاع (م)</label><input type="number" id="cT" value="0.20" step="0.01" min="0"></div>
-    </div>`;
-  } else if (shape === 'cylinder') {
-    el.innerHTML = `<div class="grid-2">
-      <div class="field"><label>القطر (م)</label><input type="number" id="cDiam" placeholder="0.40" step="0.01" min="0" value="0.40"></div>
-      <div class="field"><label>الارتفاع (م)</label><input type="number" id="cT" value="3" step="0.01" min="0"></div>
-    </div>`;
-  } else if (shape === 'trapezoidal') {
-    el.innerHTML = `<div class="grid-4">
-      <div class="field"><label>القاعدة الكبرى (م)</label><input type="number" id="cL" placeholder="2" step="0.01" min="0" value="2"></div>
-      <div class="field"><label>القاعدة الصغرى (م)</label><input type="number" id="cW" placeholder="1" step="0.01" min="0" value="1"></div>
-      <div class="field"><label>الارتفاع (م)</label><input type="number" id="cT" value="0.5" step="0.01" min="0"></div>
-      <div class="field"><label>الطول (م)</label><input type="number" id="cTrapL" value="5" step="0.01" min="0"></div>
-    </div>`;
-  }
+  el.innerHTML = qsConcreteShapeInputsHTML(shape);
+  qsSaveConcreteInputs();
 }
 
 function updateConcreteAdvice(){
@@ -3200,6 +3221,7 @@ function updateConcreteAdvice(){
 }
 
 function calcConcrete(){
+  try{ qsSaveConcreteInputs(); }catch(e){}
   // v25.5: reject negative dimensions/quantities with a visible warning
   // (was: negative values flowed into the volume math silently).
   const _negCheck = ['cL','cW','cT','cDiam','cTrapL','cN','cDeduct'].map(function(id){ return parseFloat(document.getElementById(id)?.value); }).some(function(v){ return isFinite(v) && v < 0; });
@@ -3291,6 +3313,16 @@ let _sdData={};
 
 function showStructuralResultDashboard(data, title, icon, resultElId, exportKey) {
   _sdData[resultElId] = data;
+  // v25.5: كل حساب يُحفظ تلقائياً في النواتج النهائية (localStorage فقط —
+  // 'calcHistory' ليس مفتاحاً مشتركاً فلا يُزامَن مع Firebase)
+  try{
+    if (typeof saveCalcToHistory === 'function') {
+      const _rows = (data || []).slice(1).filter(function(r){
+        return r && r[1] !== '' && r[1] !== null && r[1] !== undefined && isFinite(parseFloat(r[1]));
+      }).map(function(r){ return { label: String(r[0]), value: parseFloat(r[1]), unit: String(r[2] || '') }; });
+      if (_rows.length) saveCalcToHistory(exportKey || title, _rows);
+    }
+  }catch(e){}
   _sdPage[resultElId] = 1;
   _sdSearch[resultElId] = '';
   _renderSD(resultElId, title, icon, exportKey);
@@ -3404,7 +3436,7 @@ function _renderSD(elId, title, icon, exportKey) {
       </div>
       <div class="sd-stat" style="--sd-clr:var(--ok)">
         <i class="fas fa-cubes sd-stat-icon"></i>
-        <div class="sd-stat-val" style="color:var(--ok)">${itemCount}</div>
+        <div class="sd-stat-val" style="color:var(--ok)">${filtered.length}</div>
         <div class="sd-stat-lbl">عدد النتائج</div>
       </div>
       <div class="sd-stat" style="--sd-clr:#60a5fa">
@@ -19829,6 +19861,13 @@ body.qs-rail-on #qsFabWrap{display:block}
     h+='<div class="qsh-search"><i class="fas fa-magnifying-glass"></i>'
       +'<input id="qshSearchInput" type="text" placeholder="ابحث عن أداة أو خدمة..." oninput="qsSearch(this.value)" autocomplete="off">'
       +'<div class="qsh-sresults" id="qshSearchResults"></div></div>';
+    /* بطاقة التحديثات — ظاهرة للجميع على الرئيسية (كانت مخفية لأن applyHome يستبدل محتوى لوحة التحكم) */
+    h+='<div class="card" id="qsUpdateCard" style="border:1px solid rgba(59,130,246,.35);margin-bottom:14px">'
+      +'<div class="card-header"><i class="fas fa-arrows-rotate" style="color:#3b82f6"></i> تحديثات المنصة — الإصدار الحالي: v'+QS_APP_VERSION+'</div>'
+      +'<div style="font-size:12px;color:var(--tm);line-height:1.9">عند توفر نسخة جديدة يظهر تنبيه تلقائياً أعلى الصفحة، ويُفحص تلقائياً كل 5 ثوانٍ. يمكنك التحقق يدوياً من هنا في أي وقت.</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">'
+      +'<button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button></div>'
+      +'<div id="qsUpdateStatusDash" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v'+QS_APP_VERSION+' — يُفحص تلقائياً كل 5 ثوانٍ.</div></div>';
     /* الأدوات الأكثر استخداماً */
     h+='<div class="qsh-sec"><i class="fas fa-star gold"></i>الأدوات الأكثر استخداماً</div>';
     h+='<div class="qsh-cards">';
@@ -19848,8 +19887,17 @@ body.qs-rail-on #qsFabWrap{display:block}
         +'<div><h5>'+r.title+'</h5><p>'+r.ago+'</p></div></div>';
     });
     h+='</div>';
+    /* الحسابات الإنشائية — وصول مباشر من الرئيسية دون فتح درج الأدوات */
+    h+='<div class="qsh-sec"><i class="fas fa-hard-hat gold"></i>الحسابات الإنشائية</div>';
+    h+='<div class="qsh-recent">';
+    [['concrete','fa-calculator','#3b82f6','الكونكريت'],['rebar','fa-cogs','#8b5cf6','الحديد (جميع العناصر)'],['autotable','fa-drafting-compass','#22c55e','محوّل DXF إلى جداول'],['excavation','fa-hard-hat','#f59e0b','الحفريات'],['brickwork','fa-th-large','#ef4444','الطابوق / البلوك'],['formwork','fa-warehouse','#14b8a6','الشدات الخشبية'],['plastering','fa-border-all','#60a5fa','اللياسة'],['planmeasure','fa-ruler-combined','#f0a500','قراءة أطوال']].forEach(function(t){
+      h+='<div class="qsh-rec" style="--cc:'+t[2]+';--ccbg:'+hexA(t[2],.14)+'" onclick="qsRailNav(\''+t[0]+'\')">'
+        +'<div class="qsh-rec-ic"><i class="fas '+t[1]+'"></i></div>'
+        +'<div><h5>'+t[3]+'</h5><p>حساب مباشر</p></div></div>';
+    });
+    h+='</div>';
     /* المساعد الذكي */
-    h+='<div class="qsh-ai">'
+    h+='<div class="qsh-ai">';
       +'<div class="qsh-ai-bot">🤖</div>'
       +'<div class="qsh-ai-txt">'
       +'<div class="qsh-ai-title"><h3>المساعد الذكي</h3><span class="qsh-ai-new">جديد</span></div>'
@@ -19894,7 +19942,19 @@ body.qs-rail-on #qsFabWrap{display:block}
     const t=TOOL_INDEX.find(function(x){ return x.id===id; }) || {};
     let dest=t.target||id;
     if (dest==='apisettings' && !isAdminRole()) dest='dashboard'; // members reach the update card from the dashboard
+    const _wantUpdate=(id==='qs-update')||(id==='qs-settings'&&dest==='dashboard');
     qsRailNav(dest);
+    if(_wantUpdate){
+      try{
+        const card=document.getElementById('qsUpdateCard');
+        if(card){
+          card.scrollIntoView({behavior:'smooth',block:'center'});
+          card.style.boxShadow='0 0 0 2px rgba(59,130,246,.7)';
+          setTimeout(function(){ try{ card.style.boxShadow=''; }catch(e){} },2500);
+        }
+        if(typeof qsCheckUpdate==='function') qsCheckUpdate(true);
+      }catch(e){}
+    }
   };
   window.qsFocusSearch=function(){
     const i=document.getElementById('qshSearchInput');
