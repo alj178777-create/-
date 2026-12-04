@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.3 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -886,6 +886,7 @@ async function initBin() {
   try {
     // Firebase جاهز دائماً بدون إعداد — فقط تحقق من الاتصال
     const r = await fetch(`${FIREBASE_DB_URL}/ping.json`, { method: 'GET' });
+    if (!r.ok) throw new Error('Firebase HTTP ' + r.status);
     _binReady = true;
     _binConfig = { dbUrl: FIREBASE_DB_URL }; // للتوافق
   } catch(e) {
@@ -2214,6 +2215,14 @@ function renderAPISettings(){
     <div class="card-header"><i class="fas fa-fire" style="color:#f97316"></i> المزامنة السحابية — Firebase Realtime Database</div>
 
     <div class="alert alert-success"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 3 ثوانٍ</strong></div>
+      <div class="card" style="margin-bottom:20px;border:1px solid rgba(59,130,246,.35)">
+        <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.3</div>
+        <div style="font-size:12px;color:var(--tm);line-height:1.9">يختبر الاتصال الحقيقي بـ Firebase و Groq و Gemini و QR. مفاتيح Groq/Gemini لا تُرسل إلا لخوادمها الرسمية، ولا تُحفظ هنا.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-primary btn-sm" onclick="srvTestAll()"><i class="fas fa-plug-circle-check"></i> فحص الاتصال الآن</button>
+        </div>
+        <div id="srvTestResults" style="margin-top:12px;font-size:12.5px;line-height:2.1">لم يتم الفحص بعد — اضغط الزر أعلاه.</div>
+      </div>
 
     <div style="background:linear-gradient(135deg,rgba(249,115,22,.07),rgba(251,146,60,.03));border:1px solid rgba(249,115,22,.2);border-radius:14px;padding:22px;margin-bottom:20px">
       <div style="font-size:15px;font-weight:900;color:var(--acl);margin-bottom:14px"><i class="fas fa-fire" style="color:#f97316"></i> إعدادات Firebase</div>
@@ -6615,9 +6624,9 @@ function rpCheckApiKey() {
   const dot = document.getElementById('apiDot');
   const st  = document.getElementById('apiStatus');
   if (k && k.startsWith('gsk_')) {
-    dot.classList.remove('off'); st.textContent = 'Groq متصل';
+    dot.classList.remove('off'); st.textContent = 'Groq مدخل (غير متحقق)';
   } else if (gk) {
-    dot.classList.remove('off'); st.textContent = 'Gemini متصل';
+    dot.classList.remove('off'); st.textContent = 'Gemini مدخل (غير متحقق)';
   } else {
     dot.classList.add('off'); st.textContent = 'API غير متصل';
   }
@@ -6902,13 +6911,13 @@ function prCheckKey() {
   const statusEl = document.getElementById('prApiStatus');
   if (!statusEl) return;
   if (k.length > 10) {
-    statusEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:var(--ok)"></i> <span style="color:var(--ok)">Groq — المفتاح صالح، جاهز للتحليل</span>';
+    statusEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:var(--ok)"></i> <span style="color:var(--ok)">Groq — المفتاح مدخل (لم يتم التحقق بعد — اضغط «فحص الاتصال» بالأسفل)</span>';
     document.getElementById('apiDot').classList.remove('off');
-    document.getElementById('apiStatus').textContent = 'Groq متصل';
+    document.getElementById('apiStatus').textContent = 'Groq مدخل (غير متحقق)';
   } else if (gk.length > 10) {
-    statusEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:var(--ok)"></i> <span style="color:var(--ok)">Gemini — المفتاح صالح، جاهز للتحليل</span>';
+    statusEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:var(--ok)"></i> <span style="color:var(--ok)">Gemini — المفتاح مدخل (لم يتم التحقق بعد — اضغط «فحص الاتصال» بالأسفل)</span>';
     document.getElementById('apiDot').classList.remove('off');
-    document.getElementById('apiStatus').textContent = 'Gemini متصل';
+    document.getElementById('apiStatus').textContent = 'Gemini مدخل (غير متحقق)';
   } else if (k.length > 0 || gk.length > 0) {
     statusEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:var(--warn)"></i> <span style="color:var(--warn)">المفتاح قصير جداً</span>';
   } else {
@@ -6916,6 +6925,33 @@ function prCheckKey() {
     document.getElementById('apiDot').classList.add('off');
   }
   prUpdateAnalyzeBtn();
+}
+
+async function srvTestAll(){
+  const box = document.getElementById('srvTestResults');
+  const row = (name, ok, note) => '<div>' + (ok ? '🟢' : '🔴') + ' <b>' + name + '</b> — ' + (ok ? 'متصل' : 'غير متصل') + (note ? ' — ' + note : '') + '</div>';
+  if (box) box.innerHTML = '⏳ جارٍ فحص السيرفرات...';
+  let fbOk = false, fbNote = '';
+  try { const r = await fetch(FIREBASE_DB_URL + '/ping.json', { method: 'GET' }); fbOk = r.ok; fbNote = r.ok ? 'Firebase Realtime Database يستجيب' : ('HTTP ' + r.status); } catch(e) { fbNote = 'تعذّر الوصول — تحقق من الإنترنت'; }
+  let gqOk = null, gqNote = '';
+  const gk = (document.getElementById('prApiKey')?.value?.trim()) || (document.getElementById('rpApiKey')?.value?.trim()) || localStorage.getItem('groqApiKey') || '';
+  if (gk) {
+    try { const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + gk } }); gqOk = r.ok; gqNote = r.ok ? 'المفتاح صالح' : (r.status === 401 ? 'المفتاح غير صالح (401)' : ('HTTP ' + r.status)); } catch(e) { gqNote = 'تعذّر الوصول'; }
+  } else { gqNote = 'لا يوجد مفتاح — أدخل مفتاح Groq من console.groq.com/keys'; }
+  let gmOk = null, gmNote = '';
+  const mk = (document.getElementById('prGeminiApiKey')?.value?.trim()) || (document.getElementById('rpGeminiApiKey')?.value?.trim()) || '';
+  if (mk) {
+    try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(mk)); gmOk = r.ok; gmNote = r.ok ? 'المفتاح صالح' : ('HTTP ' + r.status + ' — تحقق من المفتاح'); } catch(e) { gmNote = 'تعذّر الوصول'; }
+  } else { gmNote = 'لا يوجد مفتاح — أدخل مفتاح Gemini من aistudio.google.com'; }
+  let qrOk = false, qrNote = '';
+  try { const r = await fetch('https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=test'); qrOk = r.ok; qrNote = r.ok ? 'خادم QR يستجيب' : ('HTTP ' + r.status); } catch(e) { qrNote = 'تعذّر الوصول'; }
+  const dot = document.getElementById('apiDot'), st = document.getElementById('apiStatus');
+  if (gqOk) { if (dot) dot.classList.remove('off'); if (st) st.textContent = 'Groq متصل (تم التحقق)'; }
+  else if (gmOk) { if (dot) dot.classList.remove('off'); if (st) st.textContent = 'Gemini متصل (تم التحقق)'; }
+  else if (gk || mk) { if (dot) dot.classList.add('off'); if (st) st.textContent = 'المفتاح غير صالح'; }
+  const stEl = document.getElementById('prApiStatus');
+  if (stEl) stEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:' + (gqOk || gmOk ? 'var(--ok)' : 'var(--warn)') + '"></i> ' + (gqOk ? 'Groq متصل (تم التحقق)' : gmOk ? 'Gemini متصل (تم التحقق)' : 'لم يتم التحقق من أي مفتاح — راجع النتائج بالأسفل');
+  if (box) box.innerHTML = row('Firebase', fbOk, fbNote) + row('Groq', gqOk === true, gqNote) + row('Gemini', gmOk === true, gmNote) + row('QR Server', qrOk, qrNote) + '<div style="color:var(--tm);font-size:11px">المزامنة تعمل كل 3 ثوانٍ عند اتصال Firebase. روابط GitHub Pages و Firebase Hosting للمنصة نفسها، وليست سيرفرات API.</div>';
 }
 
 function prSaveKey() {
@@ -18222,7 +18258,7 @@ function renderCertificates(){
       </div>
       <div>
         <div class="field"><label><i class="fas fa-link"></i> رابط التحقق (رابط موقعك على Netlify)</label>
-          <input id="cfgVerifyBase" value="${cfg.verifyBase}" dir="ltr" placeholder="https://your-site.netlify.app/">
+          <input id="cfgVerifyBase" value="${cfg.verifyBase}" dir="ltr" placeholder="https://engineering2026.netlify.app/">
         </div>
         <div class="field"><label><i class="fas fa-list"></i> قائمة الكورسات (سطر لكل كورس)</label>
           <textarea id="cfgCourses" rows="6" style="resize:vertical">${cfg.courses.join('\n')}</textarea>
