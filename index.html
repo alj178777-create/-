@@ -1032,7 +1032,7 @@ function _fireNewJoinAlert(req) {
     } catch(e) {}
     const div = document.createElement('div');
     div.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#e8a020,#f5bc45);color:#080e1a;padding:16px 28px;border-radius:16px;font-family:Cairo,sans-serif;font-weight:900;font-size:15px;z-index:99999;box-shadow:0 8px 40px rgba(232,160,32,.6);cursor:pointer;display:flex;align-items:center;gap:14px;animation:fadeIn .3s ease';
-    div.innerHTML = `<span style="font-size:26px">🔔</span><div><div style="font-size:16px">طلب انضمام جديد!</div><div style="font-size:12px;font-weight:600;opacity:.85;margin-top:3px">${req ? req.name + ' — ' + req.email : ''}</div></div><span onclick="this.parentElement.remove()" style="margin-right:14px;opacity:.6;font-size:20px;padding:4px">✕</span>`;
+    div.innerHTML = `<span style="font-size:26px">🔔</span><div><div style="font-size:16px">طلب انضمام جديد!</div><div style="font-size:12px;font-weight:600;opacity:.85;margin-top:3px">${req ? pcEscape(req.name) + ' — ' + pcEscape(req.email) : ''}</div></div><span onclick="this.parentElement.remove()" style="margin-right:14px;opacity:.6;font-size:20px;padding:4px">✕</span>`;
     div.onclick = function(e) { if (e.target === div || e.target.tagName === 'DIV') { navigate('join-requests'); this.remove(); } };
     document.body.appendChild(div);
     setTimeout(() => { if (div.parentElement) div.remove(); }, 10000);
@@ -4965,11 +4965,11 @@ function rpPlanReaderHTML(){
   <div class="rpanel-title"><i class="fas fa-robot" style="color:var(--steel)"></i>قراءة المخطط بالذكاء الاصطناعي</div>
 
   <div class="api-key-row">
-    <input type="password" id="rpApiKey" placeholder="Groq API Key — gsk_..." oninput="checkApiKey()">
+    <input type="password" id="rpApiKey" placeholder="Groq API Key — gsk_..." oninput="prCheckKey()">
     <button class="btn btn-steel btn-sm" onclick="saveApiKey()"><i class="fas fa-save"></i></button>
   </div>
   <div class="api-key-row">
-    <input type="password" id="rpGeminiApiKey" placeholder="Gemini API Key — AIza... (بديل)" value="${getGeminiApiKey()}" oninput="checkApiKey()">
+    <input type="password" id="rpGeminiApiKey" placeholder="Gemini API Key — AIza... (بديل)" value="${getGeminiApiKey()}" oninput="prCheckKey()">
     <button class="btn btn-steel btn-sm" onclick="saveApiKey()"><i class="fas fa-save"></i></button>
   </div>
 
@@ -6895,8 +6895,8 @@ function prUpdateQueue() {
 
 // ─── API Key ─────────────────────────────────────────
 function prCheckKey() {
-  const k = document.getElementById('prApiKey').value.trim();
-  const gk = document.getElementById('prGeminiApiKey')?.value?.trim() || '';
+  const k = document.getElementById('prApiKey')?.value?.trim() || document.getElementById('rpApiKey')?.value?.trim() || '';
+  const gk = document.getElementById('prGeminiApiKey')?.value?.trim() || document.getElementById('rpGeminiApiKey')?.value?.trim() || '';
   PR.apiKey = k;
   PR.geminiApiKey = gk;
   const statusEl = document.getElementById('prApiStatus');
@@ -13396,7 +13396,7 @@ function handleDXFFile(e){
   reader.onload=(ev)=>{
     dxfFileContent=ev.target.result;
     const nameEl=document.getElementById('dxfFileName');
-    if(nameEl){nameEl.style.display='block';nameEl.innerHTML=`<div class="alert alert-success"><i class="fas fa-check-circle"></i> تم رفع الملف: <strong>${file.name}</strong> (${(file.size/1024).toFixed(1)} KB)</div>`;}
+    if(nameEl){nameEl.style.display='block';nameEl.innerHTML=`<div class="alert alert-success"><i class="fas fa-check-circle"></i> تم رفع الملف: <strong>${pcEscape(file.name)}</strong> (${(file.size/1024).toFixed(1)} KB)</div>`;}
     showToast('تم رفع الملف ✅','success');
   };
   reader.readAsText(file);
@@ -13468,7 +13468,7 @@ function parseDXF(){
   </div>`;
 }
 
-function analyzeDXFWithAI(){analyzeDXFLocal();}
+function analyzeDXFWithAI(){ /* التحليل المحلي هو المتاح حالياً — نفس استخراج الجداول */ parseDXF(); }
 
 // ===== READY-MIX CONCRETE SCHEDULER =====
 function renderConcreteScheduler(){
