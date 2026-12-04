@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.3 | Eng. Haidar</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
+  <title>منصة مهندس الكميات v25.4 | Eng. Haidar</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
   /* ================================================================
@@ -146,9 +146,12 @@
     /* نركّب البديل فوراً حتى ما يفشل أي زر تصدير */
     if (!window.XLSX) window.XLSX = shim;
 
-    /* ونحاول نجيب المكتبة الأصلية بالخلفية — إذا وصلت تستبدل البديل */
-    load('xlsx');
-    load('qrcode');
+    /* نجيب المكتبة الأصلية بعد فراغ المتصفح من التحميل الأولي — حتى لا تزاحم
+       فتح الصفحة على الإنترنت الضعيف. البديل المضمّن يغطي التصدير فوراً،
+       وQR يُحمَّل عند أول استخدام فعلي له (certQrSrc يفعل ذلك أصلاً). */
+    function _qsIdleLibs() { load('xlsx'); load('qrcode'); }
+    if ('requestIdleCallback' in window) requestIdleCallback(_qsIdleLibs, { timeout: 4000 });
+    else setTimeout(_qsIdleLibs, 3500);
   })();
   </script>
 
@@ -866,6 +869,15 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.4) ▼
+const QS_APP_VERSION = '25.4';
+// داخل تطبيق APK تُحمَّل الصفحة من file:// فلا يمكن قراءة version.json محلياً،
+// لذلك يُجلب من موقع GitHub Pages مباشرة. على الويب يُقرأ من نفس المجلد.
+const QS_VERSION_URL = (location.protocol === 'file:')
+  ? 'https://alj178777-create.github.io/-/version.json'
+  : 'version.json';
+const QS_RELEASES_URL = 'https://github.com/alj178777-create/-/releases';
+
 // ===== STATE =====
 let currentUser = null;
 let currentPage = 'dashboard';
@@ -878,6 +890,7 @@ let _lastPendingJoin = 0; // لرصد الطلبات الجديدة فورياً
 // يعمل من أي جهاز — ملف HTML أو artifact — بدون أي إعداد إضافي
 const SHARED_KEYS = ['members','joinRequests','memberRequests','notifications','certificates','siteDiary','warehouseItems','warehouseTx','materialPricesLocal','lectures'];
 let _binReady = false;
+let _platformETag = null; // بصمة آخر نسخة من /platform.json — تتيح 304 بدل إعادة التحميل
 let _sharedPollingStarted = false;
 let _binConfig = null; // للتوافق مع الكود القديم
 
@@ -907,8 +920,12 @@ async function sharedGet(key) {
 
 async function sharedGetAll() {
   try {
-    const r = await fetch(`${FIREBASE_DB_URL}/platform.json`);
+    const headers = {};
+    if (_platformETag) headers['If-None-Match'] = _platformETag;
+    const r = await fetch(`${FIREBASE_DB_URL}/platform.json`, { headers });
+    if (r.status === 304) return { __unchanged: true }; // لم يتغير شيء — وفّرنا ~250KB
     if (!r.ok) return null;
+    const et = r.headers.get('ETag'); if (et) _platformETag = et;
     const data = await r.json();
     if (!data) return { members:[], joinRequests:[], memberRequests:[], notifications:[] };
     // تحديث مفتاح Groq تلقائياً إذا موجود في Firebase
@@ -952,6 +969,7 @@ async function syncFromShared() {
   try {
     const remote = await sharedGetAll();
     if (!remote) return;
+    if (remote.__unchanged) return; // لا جديد — لا تحليل ولا إعادة رسم
     for (const key of SHARED_KEYS) {
       if (remote[key] !== undefined && Array.isArray(remote[key])) {
         const localStr = localStorage.getItem('qe2_' + key);
@@ -1016,8 +1034,106 @@ function startSharedPolling() {
   if (_sharedPollingStarted) return;
   _sharedPollingStarted = true;
   syncFromShared(); // مزامنة فورية
-  setInterval(syncFromShared, 3000); // كل 3 ثوانٍ
+  // كل 10 ثوانٍ بدل 3 — ويتوقف تماماً عند إخفاء الصفحة أو انقطاع الإنترنت
+  setInterval(function(){ if (document.hidden) return; if (navigator.onLine === false) return; syncFromShared(); }, 10000);
 }
+/* ================================================================
+   التحديث الداخلي التلقائي — v25.4
+   - يفحص version.json عند الفتح وكل 15 دقيقة.
+   - الويب: زر "تحديث الآن" يعيد تحميل الصفحة متجاوزاً الكاش.
+   - تطبيق APK: الزر يفتح رابط تحميل APK الجديد (WebView لا يستطيع
+     استبدال ملفه المضمّن بنفسه).
+   - فشل الشبكة أو 404 = صامت تماماً، ويعيد المحاولة لاحقاً.
+   ================================================================ */
+function qsIsAPK() {
+  try {
+    if (location.protocol === 'file:') return true;
+    return /wv|Android.*Version\/[\d.]+/.test(navigator.userAgent || '');
+  } catch(e) { return false; }
+}
+function qsVerParts(v) { return String(v || '0').split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
+function qsIsNewer(remote, current) {
+  const a = qsVerParts(remote), b = qsVerParts(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}
+function qsShowUpdateBanner(info) {
+  try {
+    if (localStorage.getItem('qs_update_dismissed_' + info.version)) return;
+    let bar = document.getElementById('qsUpdateBanner');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'qsUpdateBanner';
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:linear-gradient(135deg,#e8a020,#f5bc45);color:#080e1a;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+      document.body.appendChild(bar);
+    }
+    const isApk = qsIsAPK();
+    const notes = info.notes ? ' — ' + info.notes : '';
+    bar.innerHTML =
+      '<span>🔔 تحديث جديد متوفر: v' + info.version + notes + '</span>' +
+      (isApk
+        ? '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">⬇️ تحميل التحديث</button>'
+        : '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">🔄 تحديث الآن</button>') +
+      '<button type="button" onclick="qsUpdateLater()" style="padding:7px 12px;border:1px solid #080e1a;border-radius:8px;background:transparent;color:#080e1a;font-weight:700;cursor:pointer">لاحقاً</button>';
+    bar.style.display = 'flex';
+    window._qsPendingUpdate = info;
+  } catch(e) {}
+}
+function qsUpdateNow() {
+  try {
+    const info = window._qsPendingUpdate || {};
+    if (qsIsAPK()) {
+      const url = info.apk_url || (QS_RELEASES_URL + '/tag/v' + (info.version || QS_APP_VERSION));
+      window.open(url, '_blank');
+      return;
+    }
+    const u = new URL(location.href);
+    u.searchParams.set('v', info.version || QS_APP_VERSION);
+    u.searchParams.set('t', String(Date.now()));
+    location.href = u.toString();
+  } catch(e) { location.reload(); }
+}
+function qsUpdateLater() {
+  try {
+    const info = window._qsPendingUpdate || {};
+    if (info.version) localStorage.setItem('qs_update_dismissed_' + info.version, '1');
+    const bar = document.getElementById('qsUpdateBanner');
+    if (bar) bar.style.display = 'none';
+  } catch(e) {}
+}
+async function qsCheckUpdate(manual) {
+  const statusEl = document.getElementById('qsUpdateStatus');
+  const setStatus = function(html){ if (statusEl) statusEl.innerHTML = html; };
+  try {
+    const ctrl = new AbortController();
+    const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 8000);
+    const r = await fetch(QS_VERSION_URL, { cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(to);
+    if (!r.ok) { if (manual) setStatus('⚠️ تعذّر التحقق الآن (الإصدار غير منشور بعد أو لا يوجد إنترنت) — أعد المحاولة لاحقاً.'); return null; }
+    const info = await r.json();
+    if (!info || !info.version) { if (manual) setStatus('⚠️ ملف الإصدار غير صالح.'); return null; }
+    if (qsIsNewer(info.version, QS_APP_VERSION)) {
+      qsShowUpdateBanner(info);
+      if (manual) setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — ظهر الشريط أعلى الصفحة.');
+      return info;
+    }
+    if (manual) setStatus('✅ أنت على أحدث إصدار (v' + QS_APP_VERSION + ').');
+    return info;
+  } catch(e) {
+    if (manual) setStatus('⚠️ تعذّر التحقق — تحقق من الإنترنت وأعد المحاولة.');
+    return null;
+  }
+}
+function qsStartUpdateChecks() {
+  try {
+    setTimeout(function(){ qsCheckUpdate(false); }, 2500);
+    setInterval(function(){ qsCheckUpdate(false); }, 15 * 60 * 1000);
+  } catch(e) {}
+}
+
 
 function _fireNewJoinAlert(req) {
   try {
@@ -2214,14 +2330,16 @@ function renderAPISettings(){
   <div class="card" style="max-width:700px;margin:0 auto">
     <div class="card-header"><i class="fas fa-fire" style="color:#f97316"></i> المزامنة السحابية — Firebase Realtime Database</div>
 
-    <div class="alert alert-success"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 3 ثوانٍ</strong></div>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 10 ثوانٍ</strong></div>
       <div class="card" style="margin-bottom:20px;border:1px solid rgba(59,130,246,.35)">
-        <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.3</div>
+        <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.4</div>
         <div style="font-size:12px;color:var(--tm);line-height:1.9">يختبر الاتصال الحقيقي بـ Firebase و Groq و Gemini و QR. مفاتيح Groq/Gemini لا تُرسل إلا لخوادمها الرسمية، ولا تُحفظ هنا.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-primary btn-sm" onclick="srvTestAll()"><i class="fas fa-plug-circle-check"></i> فحص الاتصال الآن</button>
+          <button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button>
         </div>
         <div id="srvTestResults" style="margin-top:12px;font-size:12.5px;line-height:2.1">لم يتم الفحص بعد — اضغط الزر أعلاه.</div>
+        <div id="qsUpdateStatus" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v25.4 — يُفحص تلقائياً عند الفتح وكل 15 دقيقة.</div>
       </div>
 
     <div style="background:linear-gradient(135deg,rgba(249,115,22,.07),rgba(251,146,60,.03));border:1px solid rgba(249,115,22,.2);border-radius:14px;padding:22px;margin-bottom:20px">
@@ -6951,7 +7069,7 @@ async function srvTestAll(){
   else if (gk || mk) { if (dot) dot.classList.add('off'); if (st) st.textContent = 'المفتاح غير صالح'; }
   const stEl = document.getElementById('prApiStatus');
   if (stEl) stEl.innerHTML = '<i class="fas fa-circle" style="font-size:7px;color:' + (gqOk || gmOk ? 'var(--ok)' : 'var(--warn)') + '"></i> ' + (gqOk ? 'Groq متصل (تم التحقق)' : gmOk ? 'Gemini متصل (تم التحقق)' : 'لم يتم التحقق من أي مفتاح — راجع النتائج بالأسفل');
-  if (box) box.innerHTML = row('Firebase', fbOk, fbNote) + row('Groq', gqOk === true, gqNote) + row('Gemini', gmOk === true, gmNote) + row('QR Server', qrOk, qrNote) + '<div style="color:var(--tm);font-size:11px">المزامنة تعمل كل 3 ثوانٍ عند اتصال Firebase. روابط GitHub Pages و Firebase Hosting للمنصة نفسها، وليست سيرفرات API.</div>';
+  if (box) box.innerHTML = row('Firebase', fbOk, fbNote) + row('Groq', gqOk === true, gqNote) + row('Gemini', gmOk === true, gmNote) + row('QR Server', qrOk, qrNote) + '<div style="color:var(--tm);font-size:11px">المزامنة تعمل كل 10 ثوانٍ عند اتصال Firebase. روابط GitHub Pages و Firebase Hosting للمنصة نفسها، وليست سيرفرات API.</div>';
 }
 
 function prSaveKey() {
@@ -7703,8 +7821,7 @@ function prExportPDF() {
   const printWin = window.open('', '_blank');
   printWin.document.write(`<!DOCTYPE html><html dir="rtl"><head>
     <meta charset="UTF-8"><title>BBS Report — HAYDER STEEL PRO</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
-    <style>
+      <style>
       *{box-sizing:border-box;margin:0;padding:0}
       body{font-family:'Cairo',sans-serif;background:#fff;color:#1a1a1a;padding:20px;direction:rtl}
       h1{font-size:18px;font-weight:900;color:#0b1120;margin-bottom:4px}
@@ -18950,6 +19067,7 @@ try{loadState();}catch(e){}
     return;
   }
   initBin().then(()=>{ startSharedPolling(); }); // تهيئة وربط Firebase تلقائي
+  try { qsStartUpdateChecks(); } catch(e) {} // فحص التحديثات الداخلية — v25.4
   render();
   // Post-render: initialize dynamic sections
   setTimeout(()=>{
