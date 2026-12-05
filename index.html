@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.18 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.19 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.18) ▼
-const QS_APP_VERSION = '25.18';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.19) ▼
+const QS_APP_VERSION = '25.19';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -1433,6 +1433,10 @@ function qsFxWxRender(){
         body.appendChild(qsFxWxEl('div', '⚠️ احتمال مطر — أجل صب الخرسانة', 'color:#f59e0b;font-weight:800;margin-top:4px'));
       }
     }
+    // v25.19: إن فشل جلب الطقس أظهر رسالة واضحة بدل الفراغ الصامت.
+    if ((!wx || !wx.data || !Array.isArray(wx.data.days) || !wx.data.days.length) && fx && fx.data) {
+      body.appendChild(qsFxWxEl('div', '⚠️ تعذر جلب طقس بغداد — تحقق من الإنترنت واضغط «تحديث» لإعادة المحاولة.', 'color:#f59e0b;font-weight:700;margin-top:4px'));
+    }
     // --- ختم آخر تحديث ---
     if (stamp) {
       const at = Math.max(fx ? fx.at : 0, wx ? wx.at : 0);
@@ -1445,7 +1449,9 @@ async function qsFxWxFetch(force){
     if (!document.getElementById('qsFxWxBody')) return; // الرئيسية غير معروضة
     if (!force) {
       const fx = qsFxWxCacheRead('qs_fx_cache'), wx = qsFxWxCacheRead('qs_wx_cache');
-      if (fx || wx) { qsFxWxRender(); return; } // كاش صالح — اعرضه فوراً بلا شبكة
+      // v25.19: كان يكفي كاش واحد (fx || wx) للعودة مبكراً فيبقى الطقس
+      // بلا جلب أبداً عندما يكون سعر الصرف مخزّناً والطقس غير مخزّن.
+      if (fx && wx) { qsFxWxRender(); return; } // كاش صالح للاثنين — اعرضه فوراً بلا شبكة
     }
     if (navigator.onLine === false) { qsFxWxRender(); return; }
     // 1) سعر الصرف — جرّب الرابطين بالترتيب
@@ -13648,9 +13654,7 @@ function askOptimizeAI(){
 
 // ===== LIVE PRICING =====
 function renderLivePricing(){
-  const prices=DB.get('customPrices',{
-    cement:15000,rebar:1200000,sand:25000,gravel:30000,brick:120000,ceramic:45000,paint:8000,timber:25000
-  });
+  const prices=Object.assign({cement:15000,rebar:1200000,sand:25000,gravel:30000,brick:120000,ceramic:45000,paint:8000,timber:25000},DB.get('customPrices')||{});
   return`
   <div class="card">
     <div class="card-header"><i class="fas fa-chart-line"></i> أسعار السوق العراقي 🇮🇶</div>
@@ -13669,27 +13673,40 @@ function renderLivePricing(){
           {k:'timber',n:'خشب كونتر',u:'لوح'},
         ].map(item=>`<tr>
           <td>${item.n}</td><td>${item.u}</td>
-          <td style="font-weight:700;color:var(--acc)">${(prices[item.k]||0).toLocaleString()}</td>
-          <td><button onclick="updatePrice('${item.k}','${item.n}')" class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></button></td>
+          <td class="lp-price" data-k="${item.k}" style="font-weight:700;color:var(--acc)">${(prices[item.k]||0).toLocaleString()}</td>
+          <td><button onclick="qsLivePriceEdit('${item.k}')" class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></button></td>
         </tr>`).join('')}
       </tbody>
     </table>
+    <hr style="margin:16px 0;border-color:var(--bd2)">
+    ${qsPriceSubmitFormHTML()}
     <div style="margin-top:16px;padding:14px;background:rgba(232,160,32,.07);border-radius:10px;font-size:12px;color:var(--tm)">
       <i class="fas fa-info-circle" style="color:var(--acc)"></i> الأسعار تقريبية يدوية — ليست أسعار سوق حية ولا تُحدَّث تلقائياً؛ حدّثها من زر التعديل حسب سوقك المحلي، فهي تتغير حسب المنطقة والمورد.
     </div>
   </div>`;
 }
 
-function updatePrice(key,name){
-  const prices=DB.get('customPrices',{cement:15000,rebar:1200000,sand:25000,gravel:30000,brick:120000,ceramic:45000,paint:8000,timber:25000});
-  const newVal=prompt(`أدخل السعر الجديد لـ ${name} (د.ع):`,prices[key]);
-  if(newVal!==null&&!isNaN(parseInt(newVal))){
-    prices[key]=parseInt(newVal);
-    DB.set('customPrices',prices);
-    showToast('تم تحديث السعر ✅','success');
-    render();
-  }
+// v25.19: التعديل كان يعتمد على prompt() — لا يظهر في WebView وبعض المتصفحات
+// فيبدو زر التعديل ميتاً. الآن تعديل مضمّن داخل خلية السعر نفسها.
+function qsLivePriceEdit(key){
+  const cell = document.querySelector('td.lp-price[data-k="' + key + '"]');
+  if (!cell) return;
+  const prices = Object.assign({cement:15000,rebar:1200000,sand:25000,gravel:30000,brick:120000,ceramic:45000,paint:8000,timber:25000}, (typeof DB !== 'undefined' ? DB.get('customPrices') : null) || {});
+  const cur = prices[key] || 0;
+  cell.innerHTML = '<input type="number" id="lpEdit_' + key + '" value="' + cur + '" min="0" style="width:110px"> <button class="btn btn-primary btn-sm" onclick="qsLivePriceSave(\'' + key + '\')">حفظ</button> <button class="btn btn-ghost btn-sm" onclick="navigate(\'livepricing\')">إلغاء</button>';
+  const inp = document.getElementById('lpEdit_' + key);
+  if (inp) { try { inp.focus(); } catch(e){} }
 }
+function qsLivePriceSave(key){
+  const v = parseFloat(document.getElementById('lpEdit_' + key)?.value);
+  if (isNaN(v) || v < 0) { showToast('أدخل سعراً صحيحاً','error'); return; }
+  const prices = Object.assign({cement:15000,rebar:1200000,sand:25000,gravel:30000,brick:120000,ceramic:45000,paint:8000,timber:25000}, (typeof DB !== 'undefined' ? DB.get('customPrices') : null) || {});
+  prices[key] = v;
+  DB.set('customPrices', prices);
+  showToast('تم تحديث السعر ✅','success');
+  navigate('livepricing');
+}
+function updatePrice(key,name){ qsLivePriceEdit(key); }
 
 // ===== AI PREDICTION =====
 function renderAIPrediction(){
@@ -14201,8 +14218,11 @@ function parseDXF(){
   const factor=unit==='mm'?0.001:unit==='cm'?0.01:1;
   const lines=(dxfFileContent||'').split('\n').map(function(s){return s.trim();}).filter(function(s){return s!=='';});
   const walls=[];
-  const lenOf=function(x1,y1,x2,y2){return +(Math.sqrt((x2-x1)**2+(y2-y1)**2)*factor/scale*100).toFixed(2);};
-  const pushLen=function(layer,len){ if(len>0.1) walls.push({layer:layer||'0',len:len}); };
+  // v25.19: الطول بالمتر = الطول الخام × معامل الوحدة (مم 0.001، سم 0.01، م 1) × مقياس الرسم.
+  // الصيغة القديمة (factor/scale*100) كانت خاطئة: مع وحدة متر تعطي 100 ضعف،
+  // ومع ملمتر/مقياس 100 تعطي 0.01 م فيُحذف الخط بعتبة 0.1 فتظهر بيانات تجريبية.
+  const lenOf=function(x1,y1,x2,y2){return +(Math.sqrt((x2-x1)**2+(y2-y1)**2)*factor*scale).toFixed(2);};
+  const pushLen=function(layer,len){ if(len>0) walls.push({layer:layer||'0',len:len}); };
   let ent=null; // {type, layer, x1,y1,x2,y2, pts, closed}
   let inVertex=false;
   const flush=function(){
@@ -14213,7 +14233,7 @@ function parseDXF(){
       let tot=0;
       for(let k=1;k<ent.pts.length;k++) tot+=Math.sqrt((ent.pts[k][0]-ent.pts[k-1][0])**2+(ent.pts[k][1]-ent.pts[k-1][1])**2);
       if(ent.closed && ent.pts.length>2) tot+=Math.sqrt((ent.pts[0][0]-ent.pts[ent.pts.length-1][0])**2+(ent.pts[0][1]-ent.pts[ent.pts.length-1][1])**2);
-      pushLen(ent.layer, +(tot*factor/scale*100).toFixed(2));
+      pushLen(ent.layer, +(tot*factor*scale).toFixed(2));
     }
     ent=null; inVertex=false;
   };
@@ -14246,12 +14266,10 @@ function parseDXF(){
   flush();
 
   // Group by layer
+  // v25.19: لا بيانات تجريبية أبداً بعد رفع ملف حقيقي — إن لم يُعثر على
+  // كيانات LINE يُعرض جدول فارغ مع رسالة واضحة.
   const byLayer={};
-  (walls.length>0?walls:[
-    {layer:'WALLS',len:5.4},{layer:'WALLS',len:3.8},{layer:'WALLS',len:4.2},{layer:'WALLS',len:3.8},
-    {layer:'COLUMNS',len:0.4},{layer:'COLUMNS',len:0.4},{layer:'COLUMNS',len:0.4},
-    {layer:'DOORS',len:0.9},{layer:'WINDOWS',len:1.2},
-  ]).forEach(w=>{if(!byLayer[w.layer])byLayer[w.layer]=[];byLayer[w.layer].push(w.len);});
+  walls.forEach(w=>{if(!byLayer[w.layer])byLayer[w.layer]=[];byLayer[w.layer].push(w.len);});
 
   const tableRows=Object.entries(byLayer).map(([layer,lens])=>{
     const total=lens.reduce((a,b)=>a+b,0).toFixed(2);
@@ -14266,7 +14284,7 @@ function parseDXF(){
 
   if(el)el.innerHTML=`
   <div class="result-box" style="margin-top:16px">
-    <h4 style="color:var(--acc);margin-bottom:12px"><i class="fas fa-layer-group"></i> جدول الكميات المستخرج ${walls.length===0?'(بيانات تجريبية)':''}</h4>
+    <h4 style="color:var(--acc);margin-bottom:12px"><i class="fas fa-layer-group"></i> جدول الكميات المستخرج</h4>
     <table>
       <thead><tr><th>الطبقة (Layer)</th><th>عدد العناصر</th><th>الطول الكلي (م)</th><th>المساحة التقديرية (م²)</th></tr></thead>
       <tbody>
@@ -14278,8 +14296,8 @@ function parseDXF(){
         </tr>`).join('')}
       </tbody>
     </table>
-    ${walls.length===0?`<div class="alert alert-warning" style="margin-top:12px"><i class="fas fa-info-circle"></i> لم يُعثر على كيانات LINE في الملف — تأكد أن الملف بصيغة DXF نصية. البيانات أعلاه تجريبية.</div>`:''}
-    <button class="excel-btn" onclick='exportToExcel(${JSON.stringify(excelData)},"جدول_الكميات","مخطط_DXF_كميات")'><i class="fas fa-file-excel"></i> تصدير Excel</button>
+    ${walls.length===0?`<div class="alert alert-warning" style="margin-top:12px"><i class="fas fa-info-circle"></i> لم يُعثر على كيانات LINE في الملف — تأكد أن الملف بصيغة DXF نصية وأن إعدادات الوحدة والمقياس مطابقة لوحدات الملف.</div>`:''}
+    ${walls.length>0?`<button class="excel-btn" onclick='exportToExcel(${JSON.stringify(excelData)},"جدول_الكميات","مخطط_DXF_كميات")'><i class="fas fa-file-excel"></i> تصدير Excel</button>`:''}
   </div>`;
 }
 
@@ -19480,9 +19498,11 @@ function ppRenderHistory(history){
 // ════════════════════════════════════════════════════════
 //  3) جرد المستودع — Warehouse Inventory
 // ════════════════════════════════════════════════════════
+// v25.19: تقريب الأرصدة لمنزلتين عشريتين — تجنّب 103.81999999999998
+function qsRound2(v){ const n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
 function whBalance(itemId){
   const tx = DB.getAll('warehouseTx').filter(t=>t.itemId===itemId);
-  return tx.reduce((s,t)=> s + (t.type==='in'? +t.qty : -t.qty), 0);
+  return qsRound2(tx.reduce((s,t)=> s + (t.type==='in'? +t.qty : -t.qty), 0));
 }
 
 function renderWarehouseInventory(){
@@ -19535,7 +19555,7 @@ function renderWarehouseInventory(){
     <table class="result-table"><thead><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>
       ${tx.length? tx.map(t=>{
         const it = items.find(i=>i.id===t.itemId);
-        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td>${t.qty}</td><td>${t.note||'—'}</td></tr>`;
+        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td>${qsRound2(t.qty)}</td><td>${t.note||'—'}</td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--tm)">لا توجد حركات بعد</td></tr>'}
     </tbody></table>
   </div>`;
@@ -19640,6 +19660,24 @@ function iqsFilter(){
 // ════════════════════════════════════════════════════════
 //  5) أسعار المواد المحلية — Local Material Price List
 // ════════════════════════════════════════════════════════
+// نموذج اقتراح سعر للعضو — مشترك بين صفحة أسعار السوق وصفحة الأسعار المحلية
+// (v25.19: كان موجوداً في صفحة الأسعار المحلية فقط، بينما كل روابط «أسعار السوق»
+// تفتح الصفحة القديمة فلا يراه العضو أبداً).
+function qsPriceSubmitFormHTML(){
+  return '<div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.25);border-radius:12px;padding:14px">'
+    + '<h4 style="margin:0 0 4px"><i class="fas fa-lightbulb" style="color:#22c55e"></i> اقتراح سعر جديد — لجميع الأعضاء</h4>'
+    + '<div style="font-size:11.5px;color:var(--tm);line-height:1.8;margin-bottom:10px">اقترح سعر مادة من سوق مدينتك؛ يُراجَع من الإدارة قبل ظهوره في القائمة العامة.</div>'
+    + '<div class="grid-2" style="margin-bottom:8px">'
+    + '<div class="field"><label>اسم المادة</label><input type="text" id="psName" placeholder="حديد تسليح 16مم" maxlength="100"></div>'
+    + '<div class="field"><label>الوحدة</label><input type="text" id="psUnit" placeholder="طن / م³ / كيس" maxlength="30"></div>'
+    + '</div>'
+    + '<div class="grid-2" style="margin-bottom:10px">'
+    + '<div class="field"><label>السعر (دينار عراقي)</label><input type="number" id="psPrice" placeholder="0" min="0"></div>'
+    + '<div class="field"><label>المدينة / السوق</label><input type="text" id="psCity" placeholder="بغداد، البصرة..." maxlength="60"></div>'
+    + '</div>'
+    + '<button class="btn btn-primary btn-sm" onclick="mpSubmitPrice()"><i class="fas fa-paper-plane"></i> إرسال الاقتراح للمراجعة</button>'
+    + '</div>';
+}
 function renderMaterialPricesLocal(){
   const prices = DB.getAll('materialPricesLocal').slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
   return `
@@ -19658,19 +19696,7 @@ function renderMaterialPricesLocal(){
     <button class="btn btn-primary" onclick="mpSaveItem()"><i class="fas fa-save"></i> حفظ / تحديث السعر</button>
 
     <hr style="margin:16px 0;border-color:var(--bd2)">
-    <div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.25);border-radius:12px;padding:14px">
-      <h4 style="margin:0 0 4px"><i class="fas fa-lightbulb" style="color:#22c55e"></i> اقتراح سعر جديد — لجميع الأعضاء</h4>
-      <div style="font-size:11.5px;color:var(--tm);line-height:1.8;margin-bottom:10px">اقترح سعر مادة من سوق مدينتك؛ يُراجَع من الإدارة قبل ظهوره في القائمة العامة.</div>
-      <div class="grid-2" style="margin-bottom:8px">
-        <div class="field"><label>اسم المادة</label><input type="text" id="psName" placeholder="حديد تسليح 16مم" maxlength="100"></div>
-        <div class="field"><label>الوحدة</label><input type="text" id="psUnit" placeholder="طن / م³ / كيس" maxlength="30"></div>
-      </div>
-      <div class="grid-2" style="margin-bottom:10px">
-        <div class="field"><label>السعر (دينار عراقي)</label><input type="number" id="psPrice" placeholder="0" min="0"></div>
-        <div class="field"><label>المدينة / السوق</label><input type="text" id="psCity" placeholder="بغداد، البصرة..." maxlength="60"></div>
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="mpSubmitPrice()"><i class="fas fa-paper-plane"></i> إرسال الاقتراح للمراجعة</button>
-    </div>
+    ${qsPriceSubmitFormHTML()}
     ${qsPricePendingHTML()}
 
     <hr style="margin:16px 0;border-color:var(--bd2)">
@@ -19765,6 +19791,16 @@ function qsExportJsonExcel(data, sheetName, filename){
 function qsCostDefaultPrices(){
   return {cement:15000, rebar:1200000, sand:25000, gravel:30000, brick:120000, ceramic:45000, paint:8000, timber:25000};
 }
+// تحويل وحدات الكمية إلى وحدة السعر (كغ ← طن، قطعة ← ألف قطعة).
+// يمنع خطأ v25.18: وزن حديد بالكغ يُضرب بسعر الطن مباشرة فيتضخم الإجمالي.
+function qsCostUnitFactor(fromUnit, priceUnit){
+  const u = String(fromUnit || '').trim().toLowerCase();
+  const pr = String(priceUnit || '').trim();
+  const isKg = (u === 'كغ' || u === 'كغم' || u === 'كجم' || u === 'kg');
+  if (isKg && pr.indexOf('طن') !== -1) return 0.001;
+  if ((u === 'قطعة' || u === 'قطع' || u === 'قطعه') && pr.indexOf('ألف') !== -1) return 0.001;
+  return 1;
+}
 function qsCostParseNum(v){
   const n = Number(v);
   return isFinite(n) ? n : 0;
@@ -19784,14 +19820,16 @@ const QS_COST_MATERIALS = [
 // يحوّل الكمية لوحدة السعر عند الحاجة (كغ→طن، قطعة→ألف قطعة).
 function qsCostMatchPrice(label, unit){
   const lab = String(label || '');
-  const custom = (typeof DB !== 'undefined') ? DB.get('customPrices', qsCostDefaultPrices()) : qsCostDefaultPrices();
+  // دمج أسعار DB فوق الافتراضية: كائن customPrices جزئي (بلا مفتاح حديد مثلاً)
+  // كان يُسقط السعر إلى 0 فيسقط المطابقة إلى بديل الأسعار المحلية بلا تحويل وحدات.
+  const stored = (typeof DB !== 'undefined') ? (DB.get('customPrices') || {}) : {};
+  const custom = Object.assign({}, qsCostDefaultPrices(), stored);
   for (const m of QS_COST_MATERIALS){
     if (!m.keys.some(k => lab.indexOf(k) !== -1)) continue;
     const price = qsCostParseNum(custom[m.key]);
     if (!(price > 0)) continue;
-    let qtyUnit = String(unit || '');
-    let factor = 1;
-    if (m.fromUnit && qtyUnit === m.fromUnit && m.factor) factor = m.factor;
+    const qtyUnit = String(unit || '');
+    const factor = m.fromUnit ? qsCostUnitFactor(qtyUnit, m.priceUnit) : 1;
     return { key:m.key, item:m.item, price:price, priceUnit:m.priceUnit, factor:factor };
   }
   // بديل: مطابقة بالاسم مع جدول أسعار المواد المحلية
@@ -19802,7 +19840,7 @@ function qsCostMatchPrice(label, unit){
       const pname = String(p.name || '');
       if (!pname || !(qsCostParseNum(p.price) > 0)) continue;
       if (words.some(w => pname.indexOf(w) !== -1) || lab.indexOf(pname) !== -1){
-        return { key:'local:' + p.id, item:pname, price:qsCostParseNum(p.price), priceUnit:String(p.unit || ''), factor:1 };
+        return { key:'local:' + p.id, item:pname, price:qsCostParseNum(p.price), priceUnit:String(p.unit || ''), factor:qsCostUnitFactor(unit, String(p.unit || '')) };
       }
     }
   }catch(e){}
@@ -19903,10 +19941,12 @@ function qsCostImport(){
   try { calcs = (typeof _gatherAllCalcs === 'function') ? _gatherAllCalcs() : []; } catch(e){}
   if (!calcs.length){ showToast('لا توجد نواتج محفوظة للاستيراد — أجرِ حساباً أولاً','warning'); return; }
   const built = qsCostBuildLines(calcs);
-  const noPrice = built.filter(l => l.price <= 0).length;
   const merged = qsCostMergeLines(qsCostLoad(), built);
   qsCostSave(merged);
-  showToast('تم الاستيراد: ' + built.length + ' بنداً' + (noPrice ? ' (' + noPrice + ' بدون سعر — أدخل سعرها يدوياً)' : '') + ' ✅','success');
+  // v25.19: الرسالة كانت تعدّ البنود قبل الدمج (212) بينما الجدول يعرض
+  // الصفوف بعد دمج المكرر (106) — أبلغ عدد صفوف الجدول الفعلي.
+  const noPrice = merged.filter(l => l.price <= 0).length;
+  showToast('تم الاستيراد: ' + merged.length + ' بنداً في الجدول' + (noPrice ? ' (' + noPrice + ' بدون سعر — أدخل سعرها يدوياً)' : '') + ' ✅','success');
   navigate('costestimate');
 }
 function qsCostClear(){
