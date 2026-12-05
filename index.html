@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.14 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.15 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.14) ▼
-const QS_APP_VERSION = '25.14';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.15) ▼
+const QS_APP_VERSION = '25.15';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -1335,6 +1335,163 @@ function qsStartUpdateChecks() {
     setInterval(function(){ qsCheckUpdate(false); }, 5 * 1000);
   } catch(e) {}
 }
+
+/* ---------- بطاقة أسعار العملات والطقس (محلي — APIs مجانية بلا مفتاح) ----------
+   - سعر الدولار مقابل الدينار: fawazahmed0 currency-api عبر jsDelivr، وبديل Pages.
+   - طقس بغداد 3 أيام: Open-Meteo.
+   النتائج تُحفظ محلياً ساعة واحدة (qs_fx_cache / qs_wx_cache)؛ عند فشل الجلب
+   تُعرض آخر نسخة محفوظة مع وقتها، وإن لم توجد تُعرض رسالة عدم اتصال.
+   لا رمي استثناءات أبداً، ولا لمس لعناصر غير موجودة (محتوى الرئيسية يُعاد
+   بناؤه من applyHome()/homeHTML()). العرض عبر textContent وأرقام فقط — لا
+   innerHTML مع أي نص قادم من الشبكة. */
+const QS_FX_URLS = [
+  'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+  'https://latest.currency-api.pages.dev/v1/currencies/usd.json'
+];
+const QS_WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=33.31&longitude=44.36&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia/Baghdad&forecast_days=3'; // ملاحظة: المنطقة الزمنية بشرطة عادية — النسخة المرمّزة %2F يرفضها Open-Meteo (Invalid timezone)
+const QS_FXWX_TTL = 60 * 60 * 1000; // ساعة واحدة
+function qsFxWxNum(v){ const n = Number(v); return isFinite(n) ? n : null; }
+function qsFxWxCacheRead(key){
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || 'null');
+    if (c && c.at && (Date.now() - c.at) < QS_FXWX_TTL) return c;
+  } catch(e) {}
+  return null;
+}
+function qsFxWxCacheWrite(key, data){
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data })); } catch(e) {}
+}
+function qsFxWxHHMM(ms){
+  try {
+    const d = new Date(ms); const h = d.getHours(); const m = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  } catch(e) { return ''; }
+}
+function qsFxWxDayName(iso){
+  try {
+    const names = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    const d = new Date(String(iso) + 'T12:00:00');
+    if (isNaN(d.getTime())) return String(iso || '');
+    const now = new Date();
+    const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((d0 - t0) / 86400000);
+    if (diff === 0) return 'اليوم';
+    if (diff === 1) return 'غداً';
+    return names[d.getDay()] || String(iso);
+  } catch(e) { return String(iso || ''); }
+}
+function qsFxWxEl(tag, text, css){
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (css) el.style.cssText = css;
+  return el;
+}
+function qsFxWxRender(){
+  try {
+    const body = document.getElementById('qsFxWxBody');
+    const stamp = document.getElementById('qsFxWxStamp');
+    if (!body) return;
+    const fx = qsFxWxCacheRead('qs_fx_cache');
+    const wx = qsFxWxCacheRead('qs_wx_cache');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    if (!fx && !wx) {
+      body.textContent = 'تعذر الجلب — تحقق من الإنترنت ثم اضغط "تحديث".';
+      if (stamp) stamp.textContent = '';
+      return;
+    }
+    // --- سعر الصرف ---
+    if (fx && fx.data) {
+      const rate = qsFxWxNum(fx.data.rate);
+      if (rate != null) {
+        const row = qsFxWxEl('div', null, 'font-size:15px;font-weight:800;color:var(--tx,#e8ecf3)');
+        row.appendChild(qsFxWxEl('span', '💵 1$ = '));
+        row.appendChild(qsFxWxEl('span', Math.round(rate).toLocaleString('en-US') + ' د.ع'));
+        body.appendChild(row);
+        const note = qsFxWxEl('div', null, 'font-size:11.5px');
+        let noteTxt = 'سعر تقريبي من السوق — ليس السعر الرسمي للبنك المركزي';
+        if (fx.data.date) noteTxt += ' — بتاريخ ' + String(fx.data.date);
+        note.textContent = noteTxt;
+        body.appendChild(note);
+      }
+    }
+    // --- طقس بغداد 3 أيام ---
+    if (wx && wx.data && Array.isArray(wx.data.days) && wx.data.days.length) {
+      body.appendChild(qsFxWxEl('div', '🌤️ طقس بغداد — 3 أيام:', 'font-weight:700;margin-top:6px;color:var(--tx,#e8ecf3)'));
+      let rainRisk = false;
+      wx.data.days.forEach(function(day){
+        const mx = qsFxWxNum(day.max), mn = qsFxWxNum(day.min), rn = qsFxWxNum(day.rain);
+        if (rn != null && rn >= 50) rainRisk = true;
+        const line = qsFxWxEl('div', null, '');
+        let txt = '• ' + qsFxWxDayName(day.date) + ': ';
+        txt += (mx != null ? mx + '°' : '—') + ' / ' + (mn != null ? mn + '°' : '—');
+        txt += ' — احتمال مطر ' + (rn != null ? rn + '%' : '—');
+        line.textContent = txt;
+        body.appendChild(line);
+      });
+      if (rainRisk) {
+        body.appendChild(qsFxWxEl('div', '⚠️ احتمال مطر — أجل صب الخرسانة', 'color:#f59e0b;font-weight:800;margin-top:4px'));
+      }
+    }
+    // --- ختم آخر تحديث ---
+    if (stamp) {
+      const at = Math.max(fx ? fx.at : 0, wx ? wx.at : 0);
+      stamp.textContent = at ? ('آخر تحديث: ' + qsFxWxHHMM(at)) : '';
+    }
+  } catch(e) {}
+}
+async function qsFxWxFetch(force){
+  try {
+    if (!document.getElementById('qsFxWxBody')) return; // الرئيسية غير معروضة
+    if (!force) {
+      const fx = qsFxWxCacheRead('qs_fx_cache'), wx = qsFxWxCacheRead('qs_wx_cache');
+      if (fx || wx) { qsFxWxRender(); return; } // كاش صالح — اعرضه فوراً بلا شبكة
+    }
+    if (navigator.onLine === false) { qsFxWxRender(); return; }
+    // 1) سعر الصرف — جرّب الرابطين بالترتيب
+    for (let i = 0; i < QS_FX_URLS.length; i++) {
+      try {
+        const ctrl = new AbortController();
+        const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 8000);
+        let r;
+        try { r = await fetch(QS_FX_URLS[i], { cache: 'no-store', signal: ctrl.signal }); }
+        finally { clearTimeout(to); }
+        if (!r.ok) continue;
+        const j = await r.json();
+        const rate = qsFxWxNum(j && j.usd && j.usd.iqd);
+        if (rate != null) {
+          qsFxWxCacheWrite('qs_fx_cache', { rate: rate, date: (j && j.date) ? String(j.date) : '' });
+          break;
+        }
+      } catch(e) { /* جرّب الرابط التالي */ }
+    }
+    // 2) طقس بغداد
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 8000);
+      let r;
+      try { r = await fetch(QS_WX_URL, { cache: 'no-store', signal: ctrl.signal }); }
+      finally { clearTimeout(to); }
+      if (r.ok) {
+        const j = await r.json();
+        const d = j && j.daily;
+        if (d && Array.isArray(d.time) && d.time.length) {
+          qsFxWxCacheWrite('qs_wx_cache', { days: d.time.slice(0, 3).map(function(t, i){
+            return {
+              date: String(t),
+              max: qsFxWxNum(d.temperature_2m_max && d.temperature_2m_max[i]),
+              min: qsFxWxNum(d.temperature_2m_min && d.temperature_2m_min[i]),
+              rain: qsFxWxNum(d.precipitation_probability_max && d.precipitation_probability_max[i])
+            };
+          })});
+        }
+      }
+    } catch(e) { /* يبقى الكاش القديم */ }
+    qsFxWxRender();
+  } catch(e) { try { qsFxWxRender(); } catch(e2) {} }
+}
+function qsFxWxLoad(){ try { qsFxWxFetch(false); } catch(e) {} }
+window.qsFxWxRefresh = function(){ try { qsFxWxFetch(true); } catch(e) {} };
 
 
 function _fireNewJoinAlert(req) {
@@ -19965,6 +20122,13 @@ body.qs-rail-on #qsFabWrap{display:block}
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">'
       +'<button class="btn btn-primary btn-sm" onclick="qsCheckUpdate(true)"><i class="fas fa-arrows-rotate"></i> التحقق من التحديثات</button></div>'
       +'<div id="qsUpdateStatusDash" style="margin-top:8px;font-size:12.5px;line-height:1.9;color:var(--tm)">الإصدار الحالي: v'+QS_APP_VERSION+' — يُفحص تلقائياً كل 5 ثوانٍ.</div></div>';
+    /* بطاقة أسعار العملات والطقس — APIs مجانية بلا مفتاح، ظاهرة للجميع على الرئيسية */
+    h+='<div class="card" id="qsFxWxCard" style="border:1px solid rgba(34,197,94,.35);margin-bottom:14px">'
+      +'<div class="card-header"><i class="fas fa-coins" style="color:#22c55e"></i> أسعار العملات والطقس <span style="font-size:11px;color:var(--tm);font-weight:400">— بغداد</span></div>'
+      +'<div id="qsFxWxBody" style="font-size:13px;line-height:2;color:var(--tm)">جارٍ جلب الأسعار والطقس...</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">'
+      +'<button class="btn btn-primary btn-sm" onclick="qsFxWxRefresh()"><i class="fas fa-arrows-rotate"></i> تحديث</button>'
+      +'<span id="qsFxWxStamp" style="font-size:11.5px;color:var(--tm)"></span></div></div>';
     /* الأدوات الأكثر استخداماً */
     h+='<div class="qsh-sec"><i class="fas fa-star gold"></i>الأدوات الأكثر استخداماً</div>';
     h+='<div class="qsh-cards">';
@@ -20022,6 +20186,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     if(!isHome || !loggedIn()) return;
     const content=document.querySelector('.main-content .content');
     if(content) content.innerHTML=homeHTML();
+    try { qsFxWxLoad(); } catch(e) {} // جلب سعر الصرف وطقس بغداد لبطاقة الرئيسية
   }
 
   /* ---------- البحث ---------- */
