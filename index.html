@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.15 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.16 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.15) ▼
-const QS_APP_VERSION = '25.15';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.16) ▼
+const QS_APP_VERSION = '25.16';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -1210,7 +1210,7 @@ function qsUpdateNow() {
     // للنسخة المضمّنة (localhost/file:) إذا لم يصل التطبيق إلى الموقع.
     if (qsIsWebMode()) {
       const u = new URL(location.href);
-      u.searchParams.set('v', info.version || QS_APP_VERSION);
+      u.searchParams.set('upd', info.version || QS_APP_VERSION);
       u.searchParams.set('t', String(Date.now()));
       location.href = u.toString();
       return;
@@ -1237,7 +1237,7 @@ function qsUpdateNow() {
       return;
     }
     const u = new URL(location.href);
-    u.searchParams.set('v', info.version || QS_APP_VERSION);
+    u.searchParams.set('upd', info.version || QS_APP_VERSION);
     u.searchParams.set('t', String(Date.now()));
     location.href = u.toString();
   } catch(e) { location.reload(); }
@@ -19147,9 +19147,9 @@ function certMemberInit(){ certFitPreview(); }
 function getVerifyParam(){
   try{
     const u=new URLSearchParams(location.search);
-    let v=u.get('verify')||u.get('v');
+    let v=u.get('verify');
     if(!v && location.hash){
-      const mm=location.hash.match(/(?:verify|v)=([A-Za-z0-9]+)/);
+      const mm=location.hash.match(/verify=([A-Za-z0-9]+)/);
       if(mm) v=mm[1];
     }
     return v||null;
