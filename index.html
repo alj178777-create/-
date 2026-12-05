@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.19 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.20 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.19) ▼
-const QS_APP_VERSION = '25.19';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.20) ▼
+const QS_APP_VERSION = '25.20';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -20472,6 +20472,56 @@ body.qs-rail-on #qsFabWrap{display:block}
 @media(max-width:420px){
   .qsh-stats{grid-template-columns:repeat(2,1fr)}
   .qsh-recent{grid-template-columns:1fr 1fr}
+}
+
+/* ===== استجابة الهاتف والحاسوب — v25.20 ===== */
+/* أمان عام: الصفحة نفسها لا تتمرير أفقياً أبداً */
+html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
+.main-content,.content{min-width:0}
+img,iframe,svg{max-width:100%}
+/* الجداول: تمرير أفقي داخل البطاقة بدل كسر عرض الصفحة */
+.card{overflow-x:auto}
+.result-box{overflow-x:auto}
+#nestingBarsList{overflow-x:auto}
+
+/* الهاتف الضيق: بطاقات لوحة التحكم عمود واحد */
+@media(max-width:480px){
+  .qsh-cards{grid-template-columns:1fr}
+  .qsh-recent{grid-template-columns:1fr}
+  .qsh-top{flex-wrap:wrap;gap:10px}
+  .qsh-ai{flex-direction:column;align-items:stretch;padding:18px}
+  .qsh-ai-bot{width:64px;height:64px;font-size:44px;align-self:center}
+  .qsh-ai-txt p{max-width:100%}
+  .card{padding:16px}
+  .card-header{font-size:14px}
+  .modal{padding:20px 16px}
+  .modal-overlay{padding:12px}
+  .auth-box{padding:24px 18px}
+  .auth-container{padding:12px}
+  .qsh-stat-val{font-size:20px}
+  .pc header{padding:16px}
+  /* الشريط الجانبي الأيقوني أضيق فيعطي مساحة أكبر للمحتوى */
+  #qsRail{width:60px;padding:10px 3px calc(10px + env(safe-area-inset-bottom,0px))}
+  .qs-rail-btn{width:52px;min-height:48px}
+  .qs-rail-btn span{font-size:7px;max-width:50px}
+  .qs-rail-logo{font-size:22px}
+  body.qs-rail-on .main-content{margin-right:60px!important;max-width:calc(100vw - 60px)!important}
+  #qsFab{right:calc(50% + 30px)}
+}
+
+/* الهاتف والتابلت: إدخالات لا تكبّر الشاشة + أهداف لمس مريحة */
+@media(max-width:768px){
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px;min-height:44px}
+  .btn{min-height:44px}
+  .nav-btn{min-height:44px}
+  .mob-menu-btn{min-width:44px;min-height:44px}
+  .tab{min-height:40px}
+  .content{padding:16px 14px 100px}
+  .header{flex-wrap:wrap;padding:10px 14px}
+  .header .code-selector{display:none}
+  .toast{max-width:calc(100vw - 32px);white-space:normal;text-align:center;line-height:1.6}
+  .stat-value,.sd-stat-val,.qsh-stat-val,.result-val{overflow-wrap:anywhere}
 }
 </style>
 
