@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.9 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.10 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,25 +869,32 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.9) ▼
-const QS_APP_VERSION = '25.9';
-// v25.7 — أين يُفحص الإصدار:
-// - داخل تطبيق APK (WebView قديم file:// أو Capacitor https://localhost):
-//   يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
-//   انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي.
-//   ملاحظة: كاباسيتور لا يعمل على file:// بل على https://localhost، لذلك
-//   لا يجوز الاعتماد على location.protocol هنا؛ الكشف يتم عبر qsIsAPK().
-// - على الويب العادي: يُقرأ 'version.json' من نفس المجلد كما قبل.
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.10) ▼
+const QS_APP_VERSION = '25.10';
+// v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
+// يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
+// انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
+// من الملف المحلي 'version.json' كملاذ أخير.
+// ملاحظة مهمة: لا يُعتمد هنا على qsIsAPK() ولا على location.protocol إطلاقاً؛
+// ثبت أن كشف التطبيق عبر user-agent لا يطابق كل أجهزة WebView (حالة موثقة:
+// تطبيق v25.8 المثبت كان يفحص ملفه المضمّن بدل الرابط البعيد لأنه لم يُكتشف
+// كتطبيق، فأبلغ "أنت على أحدث إصدار" بينما كان v25.9 منشوراً). RAW يعمل على
+// الويب أيضاً (CORS *)، فالقائمة نفسها آمنة في التطبيق وعلى الويب.
+// المرآة الثالثة jsDelivr: الصيغة الصحيحة لهذا المستودع هي .../-@main/... —
+// تم التحقق بـ curl أن صيغة .../-/main/... (بلا @) ترجع 404، بينما صيغة @main
+// ترجع 200 وتخدم نفس الملف. jsDelivr يحدّث بسرعة وCORS مفتوح.
 const QS_VERSION_URL_RAW = 'https://raw.githubusercontent.com/alj178777-create/-/main/version.json';
 const QS_VERSION_URL_PAGES = 'https://alj178777-create.github.io/-/version.json';
+const QS_VERSION_URL_JSDELIVR = 'https://cdn.jsdelivr.net/gh/alj178777-create/-@main/version.json';
 const QS_VERSION_URL = (location.protocol === 'file:')
   ? QS_VERSION_URL_PAGES
   : 'version.json';
 const QS_RELEASES_URL = 'https://github.com/alj178777-create/-/releases';
-// قائمة روابط فحص الإصدار بالترتيب: داخل التطبيق RAW ثم Pages، وعلى الويب الملف المحلي.
+// قائمة روابط فحص الإصدار بالترتيب: RAW ثم Pages ثم jsDelivr ثم الملف
+// المحلي — دائماً، في التطبيق وعلى الويب، بلا أي فرع على نوع الجهاز أو
+// user-agent. إن حُجب مضيف أو تأخر على جهاز/شبكة ما، يلتقطه التالي.
 function qsVersionUrls() {
-  try { if (typeof qsIsAPK === 'function' && qsIsAPK()) return [QS_VERSION_URL_RAW, QS_VERSION_URL_PAGES]; } catch(e) {}
-  return [QS_VERSION_URL];
+  return [QS_VERSION_URL_RAW, QS_VERSION_URL_PAGES, QS_VERSION_URL_JSDELIVR, 'version.json'];
 }
 
 // ===== STATE =====
@@ -1170,13 +1177,12 @@ function qsShowUpdateBanner(info) {
       bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:linear-gradient(135deg,#e8a020,#f5bc45);color:#080e1a;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.4)';
       document.body.appendChild(bar);
     }
-    const isApk = qsIsAPK();
+    // v25.10: زر واحد دائماً — "تحميل التحديث"؛ التحميل نفسه لا يعتمد على
+    // كشف الجهاز (انظر qsUpdateNow)، فلا فرع هنا على qsIsAPK() إطلاقاً.
     const notes = info.notes ? ' — ' + info.notes : '';
     bar.innerHTML =
       '<span>🔔 تحديث جديد متوفر: v' + info.version + notes + '</span>' +
-      (isApk
-        ? '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">⬇️ تحميل التحديث</button>'
-        : '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">🔄 تحديث الآن</button>') +
+      '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">⬇️ تحميل التحديث</button>' +
       '<button type="button" onclick="qsUpdateLater()" style="padding:7px 12px;border:1px solid #080e1a;border-radius:8px;background:transparent;color:#080e1a;font-weight:700;cursor:pointer">لاحقاً</button>';
     bar.style.display = 'flex';
     window._qsPendingUpdate = info;
@@ -1188,8 +1194,12 @@ function qsUpdateNow() {
     if (!info.version) { // من بطاقة الإشعار بعد إعادة الفتح أو بعد "لاحقاً" — المعلومة محفوظة محلياً
       try { const _cur = JSON.parse(localStorage.getItem('qs_update_notice') || 'null'); if (_cur && _cur.version) info = { version: _cur.version, apk_url: _cur.apk_url, notes: _cur.notes }; } catch(e) {}
     }
-    if (qsIsAPK()) {
-      const url = info.apk_url || (QS_RELEASES_URL + '/tag/v' + (info.version || QS_APP_VERSION));
+    // v25.10: لا فرع على qsIsAPK() هنا إطلاقاً — إن وُجد رابط APK يُفتح
+    // (بعد HEAD-check، والاحتياطي صفحة الإصدارات)، وإلا يُعاد تحميل الصفحة
+    // بمعامل إصدار جديد (حالة الويب بلا apk_url). الفرع القديم كان يعيد
+    // تحميل التطبيق بدل تنزيل APK كلما فشل كشف الجهاز — فشل صامت.
+    if (info.apk_url) {
+      const url = info.apk_url;
       // v25.5: the APK asset 404s until Release vX is published — check first
       // and fall back to the Releases page instead of a dead download link.
       (async function(){
@@ -1257,10 +1267,13 @@ async function qsCheckUpdate(manual) {
       const el = document.getElementById(id); if (el) el.innerHTML = html;
     });
   };
+  // v25.10: ساعة الفحص (HH:MM) — حتى الفحص التلقائي يترك أثراً مرئياً على
+  // البطاقة، فلا يبقى أي فشل صامتاً بلا دليل داخل التطبيق.
+  var _qsHHMM = function(){ try { var d = new Date(); var h = d.getHours(); var m = d.getMinutes(); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; } catch(e) { return ''; } };
   let info = null;
   try {
-    // v25.7: جرّب روابط الإصدار بالترتيب — داخل التطبيق RAW أولاً (فوري
-    // بعد النشر) ثم Pages، وعلى الويب الملف المحلي. أول رد صالح يُعتمد.
+    // v25.10: جرّب روابط الإصدار بالترتيب — RAW أولاً (فوري بعد النشر)
+    // ثم Pages ثم jsDelivr، ثم الملف المحلي كملاذ أخير. أول رد صالح يُعتمد.
     const _urls = qsVersionUrls();
     for (let _ui = 0; _ui < _urls.length; _ui++) {
       try {
@@ -1274,14 +1287,20 @@ async function qsCheckUpdate(manual) {
         if (j && j.version) { info = j; break; }
       } catch(e) { /* جرّب الرابط التالي */ }
     }
-    if (!info) { if (manual) setStatus('⚠️ تعذّر التحقق الآن (الإصدار غير منشور بعد أو لا يوجد إنترنت) — أعد المحاولة لاحقاً.'); return null; }
+    if (!info) {
+      if (manual) setStatus('⚠️ تعذّر التحقق الآن (الإصدار غير منشور بعد أو لا يوجد إنترنت) — أعد المحاولة لاحقاً.');
+      else setStatus('⚠️ تعذّر الاتصال بخادم التحديثات — آخر فحص: ' + _qsHHMM() + ' — سيُعاد الفحص تلقائياً كل 5 ثوانٍ.');
+      return null;
+    }
     if (qsIsNewer(info.version, QS_APP_VERSION)) {
       qsAddUpdateNotification(info); // يظهر أيضاً في الإشعارات وشارة الجرس
       qsShowUpdateBanner(info);
-      if (manual) setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — ظهر الشريط أعلى الصفحة.' + (qsIsAPK() ? ' في التطبيق: زر التحميل يفتح ملف APK، وإذا لم يكن منشوراً بعد ستُفتح صفحة الإصدارات.' : ''));
+      if (manual) setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — ظهر الشريط أعلى الصفحة. زر التحميل يفتح ملف APK، وإذا لم يكن منشوراً بعد ستُفتح صفحة الإصدارات.');
+      else setStatus('🔔 تحديث جديد متوفر: v' + info.version + ' — آخر فحص: ' + _qsHHMM() + ' — ظهر الشريط أعلى الصفحة.');
       return info;
     }
     if (manual) setStatus('✅ أنت على أحدث إصدار (v' + QS_APP_VERSION + ').');
+    else setStatus('الإصدار الحالي: v' + QS_APP_VERSION + ' — آخر فحص: ' + _qsHHMM() + ' — المتوفر v' + info.version + ' (لا يوجد تحديث جديد).');
     return info;
   } catch(e) {
     if (manual) setStatus('⚠️ تعذّر التحقق — تحقق من الإنترنت وأعد المحاولة.');
