@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.20 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.21 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -787,7 +787,7 @@ details.tool-help .tool-help-body b{color:var(--tx)}
     </div>
 
     <div id="binSetupResult"></div>
-    <div id="sharedDataStatus"><div class="alert alert-info pulse"><i class="fas fa-spinner fa-spin"></i> جارٍ جلب بيانات Firebase...</div></div>
+    <div id="sharedDataStatus"><div class="alert alert-info pulse"><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل التطبيق…</div></div>
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
       <button class="btn btn-primary" onclick="refreshSharedData()"><i class="fas fa-sync"></i> تحديث الآن</button>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.20) ▼
-const QS_APP_VERSION = '25.20';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.21) ▼
+const QS_APP_VERSION = '25.21';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -913,31 +913,55 @@ let _platformETag = null; // بصمة آخر نسخة من /platform.json — ت
 let _sharedPollingStarted = false;
 let _binConfig = null; // للتوافق مع الكود القديم
 
+// v25.21 — مهل المزامنة (قابلة للضبط؛ تخفضها الاختبارات)
+var QS_SYNC_FETCH_TIMEOUT = 8000; // مهلة كل طلب Firebase
+var QS_PING_TIMEOUT = 5000;       // مهلة فحص الاتصال
+var QS_PING_RETRY_DELAYS = [0, 2000]; // محاولات فحص الاتصال عند الفتح
+
 // تهيئة Firebase — تلقائي بالكامل
+// v25.21 — فحص الاتصال بمهلة وإعادة محاولة محدودة: لا يعلّق إطلاقاً.
+// قبل هذا كان fetch بلا مهلة — اتصال متعثّر واحد يجمّد initBin للأبد،
+// فلا يبدأ الاستطلاع ولا تُفعَّل المزامنة حتى إعادة تحميل التطبيق.
 async function initBin() {
-  try {
-    // Firebase جاهز دائماً بدون إعداد — فقط تحقق من الاتصال
-    const r = await fetch(`${FIREBASE_DB_URL}/ping.json`, { method: 'GET' });
-    if (!r.ok) throw new Error('Firebase HTTP ' + r.status);
-    _binReady = true;
-    _binConfig = { dbUrl: FIREBASE_DB_URL }; // للتوافق
-  } catch(e) {
-    // فشل الاتصال — لا ندّعي أن المزامنة جاهزة
-    _binReady = false;
-    _binConfig = { dbUrl: FIREBASE_DB_URL };
+  _qsSyncState = 'syncing'; qsUpdateSyncHeaderUI();
+  var delays = (typeof QS_PING_RETRY_DELAYS !== 'undefined' && QS_PING_RETRY_DELAYS) || [0, 2000];
+  for (var i = 0; i < delays.length; i++) {
+    if (i > 0) await new Promise(function(res){ setTimeout(res, delays[i]); });
+    try {
+      const txt = await qsFetchText(`${FIREBASE_DB_URL}/ping.json`, QS_PING_TIMEOUT);
+      if (txt !== null) {
+        _binReady = true;
+        _binConfig = { dbUrl: FIREBASE_DB_URL }; // للتوافق
+        _qsSyncState = 'online'; _qsLastSyncAt = Date.now();
+        qsUpdateSyncHeaderUI();
+        return;
+      }
+    } catch(e) {}
   }
+  // فشل الاتصال — لا ندّعي أن المزامنة جاهزة، ولا نعلّق التطبيق
+  _binReady = false;
+  _binConfig = { dbUrl: FIREBASE_DB_URL };
+  _qsSyncState = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'failed';
+  _qsLastSyncError = 'ping';
+  qsUpdateSyncHeaderUI();
 }
 
 // v25.5 perf: كل طلب Firebase له مهلة 8 ثوانٍ — طلب معلّق على إنترنت ضعيف
 // كان يبقى مفتوحاً دقائق ويتراكم مع كل استطلاع حتى تتجمد المزامنة كلها.
-async function qsFetchText(url, timeoutMs) {
+// v25.21 — fetch بمهلة إلزامية (fetch العادي بلا مهلة افتراضية في المتصفح،
+// فطلب واحد متعثّر كان يبقى مفتوحاً للأبد). يعيد null عند أي فشل/مهلة.
+function qsFetchWithTimeout(url, opts, timeoutMs) {
   const ctrl = new AbortController();
-  const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, timeoutMs || 8000);
+  const to = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, timeoutMs || QS_SYNC_FETCH_TIMEOUT);
+  const merged = Object.assign({}, opts || {}, { signal: ctrl.signal });
+  return fetch(url, merged).finally(function(){ clearTimeout(to); });
+}
+async function qsFetchText(url, timeoutMs, fetchOpts) {
   try {
-    const r = await fetch(url, { signal: ctrl.signal });
+    const r = await qsFetchWithTimeout(url, fetchOpts, timeoutMs);
     if (!r.ok) return null;
     return await r.text();
-  } finally { clearTimeout(to); }
+  } catch(e) { return null; }
 }
 async function sharedGet(key) {
   try {
@@ -994,6 +1018,52 @@ let _lastNotifSyncAt = 0;
 let _syncInFlight = false; // مزامنة جارية الآن — لا تبدأ واحدة فوقها
 let _syncCache = {};       // القيم المحلَّلة لكل مفتاح (في الذاكرة — بلا إعادة تحليل)
 let _syncRaw = {};         // النص الخام لكل مفتاح (للكشف الرخيص عن التغيير)
+// v25.21 — حالة المزامنة الصادقة (تُعرض في شاشة المزامنة بدل ادّعاء "متصل" دائماً)
+// الحالات: unknown | syncing | online | offline | failed
+let _qsSyncState = 'unknown';
+let _qsLastSyncAt = 0;        // وقت آخر مزامنة ناجحة
+let _qsLastSyncError = '';
+let _qsBinProbeInFlight = false;
+function _qsHHMMms(ms){ try { var d = new Date(ms); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); } catch(e){ return ''; } }
+function qsSyncStatusLine(){
+  if (_qsSyncState === 'syncing') return '🔄 جارٍ المزامنة مع Firebase…';
+  if (_qsSyncState === 'online') return '✅ متصل بـ Firebase' + (_qsLastSyncAt ? ' — آخر مزامنة ناجحة: ' + _qsHHMMms(_qsLastSyncAt) : '');
+  if (_qsSyncState === 'offline') return '📴 دون اتصال — البيانات المعروضة محفوظة على هذا الجهاز، وستُزامَن تلقائياً عند عودة الإنترنت.';
+  if (_qsSyncState === 'failed') return '⚠️ تعذّر الاتصال بـ Firebase — تحقق من الإنترنت؛ البيانات المعروضة محفوظة على هذا الجهاز.';
+  return '⏳ جارٍ التحقق من الاتصال…';
+}
+function qsSyncStatusGridHTML(){
+  // الأرقام من البيانات المحفوظة (localStorage) — فورية، بلا شبكة
+  var members = DB.getAll('members');
+  var joinReqs = DB.getAll('joinRequests');
+  var memReqs = DB.getAll('memberRequests');
+  var notifs = DB.getAll('notifications');
+  function tile(n, label){ return '<div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:900;color:var(--acc)">' + n + '</div><div style="color:var(--tm)">' + label + '</div></div>'; }
+  return '<div id="qsSyncStateLine" style="font-size:12.5px;line-height:1.9;color:var(--tm);margin-bottom:10px">' + pcEscape(qsSyncStatusLine()) + '</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">'
+    + tile(members.length, 'عضو مسجَّل')
+    + tile(joinReqs.filter(function(r){ return r.status === 'pending'; }).length, 'طلب انضمام معلَّق')
+    + tile(memReqs.filter(function(r){ return r.status === 'pending'; }).length, 'طلب عضو معلَّق')
+    + tile(notifs.filter(function(n){ return !n.read; }).length, 'إشعار غير مقروء')
+    + '</div>';
+}
+function qsUpdateSyncHeaderUI(){
+  var h = document.getElementById('qsSyncHeaderAlert');
+  if (!h) return;
+  if (_qsSyncState === 'online') { h.className = 'alert alert-success'; h.innerHTML = '<i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل</strong>' + (_qsLastSyncAt ? ' — آخر مزامنة: ' + _qsHHMMms(_qsLastSyncAt) : ''); }
+  else if (_qsSyncState === 'syncing') { h.className = 'alert alert-info'; h.innerHTML = '<i class="fas fa-sync fa-spin"></i> <strong>🔄 جارٍ المزامنة مع Firebase…</strong>'; }
+  else if (_qsSyncState === 'offline') { h.className = 'alert alert-warning'; h.innerHTML = '<i class="fas fa-wifi"></i> <strong>📴 دون اتصال — تعمل بالبيانات المحفوظة على هذا الجهاز</strong>'; }
+  else if (_qsSyncState === 'failed') { h.className = 'alert alert-error'; h.innerHTML = '<i class="fas fa-exclamation-triangle"></i> <strong>⚠️ تعذّر الاتصال بـ Firebase — تحقق من الإنترنت</strong>'; }
+  else { h.className = 'alert alert-info'; h.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <strong>⏳ جارٍ التحقق من الاتصال…</strong>'; }
+}
+function qsSetSyncState(s){
+  _qsSyncState = s;
+  qsUpdateSyncHeaderUI();
+  var line = document.getElementById('qsSyncStateLine');
+  if (line) line.textContent = qsSyncStatusLine();
+}
+// خطاف تشخيص للاختبارات فقط (قراءة حالة المزامنة)
+window.qsSyncDebug = function(){ return { state: _qsSyncState, binReady: _binReady, lastSyncAt: _qsLastSyncAt, lastError: _qsLastSyncError }; };
 async function sharedGetKeysRaw(keys) {
   const out = {};
   const vals = await Promise.all(keys.map(function(k){
@@ -1023,10 +1093,14 @@ function _downloadUpdatedFile(binId) { downloadSelf(); }
 async function syncFromShared(forceNotif) {
   if (!_binReady) return;
   if (_syncInFlight) return; // استطلاع سابق ما زال يجري — لا تتراكم الطلبات
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { qsSetSyncState('offline'); return; }
   _syncInFlight = true;
+  var _qsAnyOk = false; // v25.21 — هل نجح أي مفتاح؟ (للتمييز بين فشل كامل ونجاح جزئي)
   try {
+    qsSetSyncState('syncing');
     const raw = await sharedGetKeysRaw(QS_SYNC_LIGHT_KEYS.concat(['groqApiKey', 'geminiApiKey']));
-    if (!raw) return;
+    if (!raw) { qsSetSyncState('failed'); return; }
+    if (Object.keys(raw).some(function(k){ return raw[k] !== null && raw[k] !== undefined; })) _qsAnyOk = true;
     // keep the admin shared-key auto-update (was in sharedGetAll)
     try {
       const gk = raw.groqApiKey ? JSON.parse(raw.groqApiKey) : null;
@@ -1073,6 +1147,10 @@ async function syncFromShared(forceNotif) {
         if (newPending > oldPending) { try { render(); } catch(e) {} }
       }
     }
+    // v25.21 — حدّث الواجهة بالمفاتيح الخفيفة فوراً؛ الإشعارات الثقيلة
+    // لا تؤخر ظهور البيانات الخفيفة أبداً.
+    if (anyChanged) { try { softUpdate(); } catch(e) {} }
+    var _qsNotifChanged = false;
     // notifications: heavy key — fetch at most once a minute (or on demand)
     const now = Date.now();
     if (forceNotif || _lastNotifications === null || (now - _lastNotifSyncAt) >= 60000) {
@@ -1088,6 +1166,7 @@ async function syncFromShared(forceNotif) {
             if (localStorage.getItem('qe2_notifications') !== ntxt) {
               localStorage.setItem('qe2_notifications', ntxt);
               anyChanged = true;
+              _qsNotifChanged = true;
             }
           }
         } else if (ntxt !== null) {
@@ -1095,7 +1174,7 @@ async function syncFromShared(forceNotif) {
         }
       } catch(e) {}
     }
-    if (anyChanged) { try { softUpdate(); } catch(e) {} }
+    if (_qsNotifChanged) { try { softUpdate(); } catch(e) {} }
     // ===== مراقبة حالة العضو: طرد فوري إذا عُطِّل الحساب =====
     if (currentUser?.role === 'member') {
       const membersArr = (_syncCache.members !== undefined) ? _syncCache.members : DB.getAll('members');
@@ -1123,7 +1202,16 @@ async function syncFromShared(forceNotif) {
       }
     }
   } catch(e) {}
-  finally { _syncInFlight = false; }
+  finally {
+    _syncInFlight = false;
+    // v25.21 — حالة صادقة بعد كل مزامنة
+    if (_qsAnyOk) { _qsSyncState = 'online'; _qsLastSyncAt = Date.now(); }
+    else if (typeof navigator !== 'undefined' && navigator.onLine === false) { _qsSyncState = 'offline'; }
+    else if (_qsSyncState === 'syncing') { _qsSyncState = 'failed'; }
+    qsUpdateSyncHeaderUI();
+    var _line = document.getElementById('qsSyncStateLine');
+    if (_line) _line.textContent = qsSyncStatusLine();
+  }
 }
 
 function startSharedPolling() {
@@ -1131,7 +1219,26 @@ function startSharedPolling() {
   _sharedPollingStarted = true;
   syncFromShared(); // مزامنة فورية
   // كل 15 ثانية — ويتوقف تماماً عند إخفاء الصفحة أو انقطاع الإنترنت
-  setInterval(function(){ if (document.hidden) return; if (navigator.onLine === false) return; syncFromShared(); }, 15000);
+  // v25.21 — إذا كان الاتصال ميتاً، أعد فحصه دورياً بدل انتظار إعادة تحميل
+  // التطبيق؛ هكذا تعود المزامنة وحدها عند عودة الإنترنت.
+  setInterval(function(){
+    if (document.hidden) return;
+    if (navigator.onLine === false) { qsSetSyncState('offline'); return; }
+    if (!_binReady && !_qsBinProbeInFlight) {
+      _qsBinProbeInFlight = true;
+      initBin().finally(function(){ _qsBinProbeInFlight = false; if (_binReady) syncFromShared(); });
+      return;
+    }
+    syncFromShared();
+  }, 15000);
+  // عودة الإنترنت → أعد الفحص والمزامنة فوراً
+  try {
+    window.addEventListener('online', function(){
+      if (_qsBinProbeInFlight) return;
+      if (!_binReady) { _qsBinProbeInFlight = true; initBin().finally(function(){ _qsBinProbeInFlight = false; if (_binReady) syncFromShared(); }); }
+      else { syncFromShared(); }
+    });
+  } catch(e) {}
 }
 /* ================================================================
    التحديث الداخلي التلقائي — v25.7
@@ -1526,8 +1633,9 @@ async function setupBin() {
   const el = document.getElementById('binSetupResult');
   if(el) el.innerHTML='<div class="ai-msg thinking"><i class="fas fa-spinner fa-spin"></i> جارٍ الاتصال بـ Firebase...</div>';
   try {
-    const r = await fetch(`${FIREBASE_DB_URL}/platform.json`);
-    if (r.ok) {
+    // v25.21 — مهلة 8 ثوانٍ بدل الانتظار المفتوح
+    const txt = await qsFetchText(`${FIREBASE_DB_URL}/platform.json`, QS_SYNC_FETCH_TIMEOUT);
+    if (txt !== null) {
       _binReady = true;
       _binConfig = { dbUrl: FIREBASE_DB_URL };
       if(el) el.innerHTML='<div class="alert alert-success"><i class="fas fa-check-circle"></i> ✅ متصل بـ Firebase بنجاح!</div>';
@@ -1582,20 +1690,23 @@ try{const s=localStorage.getItem('qe2_user');if(s)currentUser=JSON.parse(s);}cat
 
 // ===== GROQ API KEY — يُجلب من Firebase تلقائياً =====
 async function loadGroqKeyFromCloud() {
+  // v25.21 — بالتوازي بدل التسلسل (كان 3 طلبات متتالية حتى 24 ثانية)
+  var results = [null, null, null];
+  try { results = await Promise.all([sharedGet('groqApiKey'), sharedGet('geminiApiKey'), sharedGet('aiProvider')]); } catch(e) {}
   try {
-    const cloudKey = await sharedGet('groqApiKey');
+    const cloudKey = results[0];
     if (cloudKey && typeof cloudKey === 'string' && cloudKey.startsWith('gsk_')) {
       localStorage.setItem('qe2_apiKey', JSON.stringify(cloudKey));
     }
   } catch(e) {}
   try {
-    const cloudGem = await sharedGet('geminiApiKey');
+    const cloudGem = results[1];
     if (cloudGem && typeof cloudGem === 'string') {
       localStorage.setItem('qe2_geminiApiKey', JSON.stringify(cloudGem));
     }
   } catch(e) {}
   try {
-    const cloudProv = await sharedGet('aiProvider');
+    const cloudProv = results[2];
     if (cloudProv === 'groq' || cloudProv === 'gemini') {
       localStorage.setItem('qe2_aiProvider', JSON.stringify(cloudProv));
     }
@@ -2786,7 +2897,7 @@ function renderAPISettings(){
   <div class="card" style="max-width:700px;margin:0 auto">
     <div class="card-header"><i class="fas fa-fire" style="color:#f97316"></i> المزامنة السحابية — Firebase Realtime Database</div>
 
-    <div class="alert alert-success"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 10 ثوانٍ</strong></div>
+    <div class="alert alert-success" id="qsSyncHeaderAlert"><i class="fas fa-check-circle"></i> <strong>✅ متصل بـ Firebase — المزامنة تعمل كل 10 ثوانٍ</strong></div>
       <div class="card" style="margin-bottom:20px;border:1px solid rgba(59,130,246,.35)">
         <div class="card-header"><i class="fas fa-server" style="color:#3b82f6"></i> فحص الاتصال بالسيرفرات — v25.5</div>
         <div style="font-size:12px;color:var(--tm);line-height:1.9">يختبر الاتصال الحقيقي بـ Firebase و Groq و Gemini و QR. مفاتيح Groq/Gemini لا تُرسل إلا لخوادمها الرسمية، ولا تُحفظ هنا.</div>
@@ -2815,7 +2926,7 @@ function renderAPISettings(){
 
     <div style="background:var(--card2);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px">
       <div style="font-size:13px;font-weight:700;color:var(--acl);margin-bottom:12px"><i class="fas fa-database"></i> حالة البيانات في Firebase</div>
-      <div id="sharedDataStatus"><div class="ai-msg thinking"><i class="fas fa-spinner fa-spin"></i> جارٍ الجلب من Firebase...</div></div>
+      <div id="sharedDataStatus">${qsSyncStatusGridHTML()}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         <button class="btn btn-success btn-sm" onclick="refreshSharedData()"><i class="fas fa-sync"></i> تحديث</button>
         <button class="btn btn-ghost btn-sm" onclick="pushAllToShared()"><i class="fas fa-upload"></i> رفع البيانات المحلية</button>
@@ -7663,19 +7774,19 @@ async function srvTestAll(){
   const row = (name, ok, note) => '<div>' + (ok ? '🟢' : '🔴') + ' <b>' + name + '</b> — ' + (ok ? 'متصل' : 'غير متصل') + (note ? ' — ' + note : '') + '</div>';
   if (box) box.innerHTML = '⏳ جارٍ فحص السيرفرات...';
   let fbOk = false, fbNote = '';
-  try { const r = await fetch(FIREBASE_DB_URL + '/ping.json', { method: 'GET' }); fbOk = r.ok; fbNote = r.ok ? 'Firebase Realtime Database يستجيب' : ('HTTP ' + r.status); } catch(e) { fbNote = 'تعذّر الوصول — تحقق من الإنترنت'; }
+  try { const t = await qsFetchText(FIREBASE_DB_URL + '/ping.json', 8000); fbOk = t !== null; fbNote = fbOk ? 'Firebase Realtime Database يستجيب' : 'تعذّر الوصول — تحقق من الإنترنت'; } catch(e) { fbNote = 'تعذّر الوصول — تحقق من الإنترنت'; }
   let gqOk = null, gqNote = '';
   const gk = (document.getElementById('prApiKey')?.value?.trim()) || (document.getElementById('rpApiKey')?.value?.trim()) || localStorage.getItem('groqApiKey') || qsMyGroqKey() || '';
   if (gk) {
-    try { const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + gk } }); gqOk = r.ok; gqNote = r.ok ? 'المفتاح صالح' : (r.status === 401 ? 'المفتاح غير صالح (401)' : ('HTTP ' + r.status)); } catch(e) { gqNote = 'تعذّر الوصول'; }
+    try { const r = await qsFetchWithTimeout('https://api.groq.com/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + gk } }, 8000); gqOk = r.ok; gqNote = r.ok ? 'المفتاح صالح' : (r.status === 401 ? 'المفتاح غير صالح (401)' : ('HTTP ' + r.status)); } catch(e) { gqNote = 'تعذّر الوصول'; }
   } else { gqNote = 'لا يوجد مفتاح — أدخل مفتاح Groq من console.groq.com/keys'; }
   let gmOk = null, gmNote = '';
   const mk = (document.getElementById('prGeminiApiKey')?.value?.trim()) || (document.getElementById('rpGeminiApiKey')?.value?.trim()) || qsMyGeminiKey() || '';
   if (mk) {
-    try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(mk)); gmOk = r.ok; gmNote = r.ok ? 'المفتاح صالح' : ('HTTP ' + r.status + ' — تحقق من المفتاح'); } catch(e) { gmNote = 'تعذّر الوصول'; }
+    try { const r = await qsFetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(mk), null, 8000); gmOk = r.ok; gmNote = r.ok ? 'المفتاح صالح' : ('HTTP ' + r.status + ' — تحقق من المفتاح'); } catch(e) { gmNote = 'تعذّر الوصول'; }
   } else { gmNote = 'لا يوجد مفتاح — أدخل مفتاح Gemini من aistudio.google.com'; }
   let qrOk = false, qrNote = '';
-  try { const r = await fetch('https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=test'); qrOk = r.ok; qrNote = r.ok ? 'خادم QR يستجيب' : ('HTTP ' + r.status); } catch(e) { qrNote = 'تعذّر الوصول'; }
+  try { const r = await qsFetchWithTimeout('https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=test', null, 8000); qrOk = r.ok; qrNote = r.ok ? 'خادم QR يستجيب' : ('HTTP ' + r.status); } catch(e) { qrNote = 'تعذّر الوصول'; }
   const dot = document.getElementById('apiDot'), st = document.getElementById('apiStatus');
   if (gqOk) { if (dot) dot.classList.remove('off'); if (st) st.textContent = 'Groq متصل (تم التحقق)'; }
   else if (gmOk) { if (dot) dot.classList.remove('off'); if (st) st.textContent = 'Gemini متصل (تم التحقق)'; }
@@ -16066,10 +16177,13 @@ function printPlanAnalysis(){
 
 
 // ===== SHARED STORAGE CONTROL FUNCTIONS =====
+// v25.21 — لا تحجب الواجهة: المزامنة تعمل بالخلفية والشاشة تتحدث وحدها
 async function refreshSharedData(){
-  await syncFromShared();
-  await updateSharedDataStatus();
-  showToast('✅ تم التحديث من البيانات المشتركة','success');
+  showToast('🔄 جارٍ التحديث من Firebase…', 'info');
+  syncFromShared().then(function(){
+    updateSharedDataStatus();
+    showToast('✅ تم التحديث من البيانات المشتركة','success');
+  }).catch(function(){ updateSharedDataStatus(); });
 }
 
 async function pushAllToShared(){
@@ -16085,34 +16199,44 @@ async function pushAllToShared(){
   await updateSharedDataStatus();
 }
 
+// v25.21 — شاشة المزامنة تُعرض فوراً من البيانات المحفوظة، ثم تُحدَّث
+// من Firebase بالتوازي. قبل هذا كانت 4 طلبات متتالية (حتى 32 ثانية)
+// قبل ظهور أي رقم — وهذا هو "التعليق" الذي رآه المستخدم.
 async function updateSharedDataStatus(){
   const el = document.getElementById('sharedDataStatus');
   if(!el) return;
+  // 1) اعرض فوراً من المحفوظ — لا تنتظر الشبكة أبداً
+  el.innerHTML = qsSyncStatusGridHTML();
+  qsUpdateSyncHeaderUI();
+  // 2) حدّث الأرقام من Firebase بالتوازي (8 ثوانٍ كحد أقصى لا 32)
+  var _wasOnline = (_qsSyncState === 'online' || _qsSyncState === 'unknown');
+  if (_wasOnline) qsSetSyncState('syncing');
   try {
-    const members = await sharedGet('members') || [];
-    const joinReqs = await sharedGet('joinRequests') || [];
-    const memReqs = await sharedGet('memberRequests') || [];
-    const notifs = await sharedGet('notifications') || [];
-    el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center">
-        <div style="font-size:22px;font-weight:900;color:var(--acc)">${members.length}</div>
-        <div style="color:var(--tm)">عضو مسجَّل</div>
-      </div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center">
-        <div style="font-size:22px;font-weight:900;color:var(--acc)">${joinReqs.filter(r=>r.status==='pending').length}</div>
-        <div style="color:var(--tm)">طلب انضمام معلَّق</div>
-      </div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center">
-        <div style="font-size:22px;font-weight:900;color:var(--acc)">${memReqs.filter(r=>r.status==='pending').length}</div>
-        <div style="color:var(--tm)">طلب عضو معلَّق</div>
-      </div>
-      <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px;text-align:center">
-        <div style="font-size:22px;font-weight:900;color:var(--acc)">${notifs.filter(n=>!n.read).length}</div>
-        <div style="color:var(--tm)">إشعار غير مقروء</div>
-      </div>
-    </div>`;
+    const keys = ['members', 'joinRequests', 'memberRequests', 'notifications'];
+    const results = await Promise.all(keys.map(function(k){ return sharedGet(k); }));
+    if (!document.getElementById('sharedDataStatus')) return; // غادر المستخدم الصفحة
+    var anyOk = false;
+    keys.forEach(function(k, i){
+      var v = results[i];
+      if (v === null || v === undefined) return;
+      anyOk = true;
+      if (Array.isArray(v)) {
+        _syncCache[k] = v;
+        try { localStorage.setItem('qe2_' + k, JSON.stringify(v)); } catch(e) {}
+      }
+    });
+    if (anyOk) {
+      _qsLastSyncAt = Date.now();
+      qsSetSyncState('online');
+      el.innerHTML = qsSyncStatusGridHTML();
+    } else {
+      qsSetSyncState((typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'failed');
+      var line = document.getElementById('qsSyncStateLine');
+      if (line) line.textContent = qsSyncStatusLine();
+    }
+    qsUpdateSyncHeaderUI();
   } catch(e) {
-    el.innerHTML = '<div class="alert alert-error">تعذّر جلب البيانات المشتركة</div>';
+    qsSetSyncState((typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'failed');
   }
 }
 
