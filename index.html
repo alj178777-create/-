@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.17 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.18 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.17) ▼
-const QS_APP_VERSION = '25.17';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.18) ▼
+const QS_APP_VERSION = '25.18';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -907,7 +907,7 @@ let _lastPendingJoin = 0; // لرصد الطلبات الجديدة فورياً
 
 // ===== CLOUD SYNC via Firebase Realtime Database =====
 // يعمل من أي جهاز — ملف HTML أو artifact — بدون أي إعداد إضافي
-const SHARED_KEYS = ['members','joinRequests','memberRequests','notifications','certificates','siteDiary','warehouseItems','warehouseTx','materialPricesLocal','lectures'];
+const SHARED_KEYS = ['members','joinRequests','memberRequests','notifications','certificates','siteDiary','warehouseItems','warehouseTx','materialPricesLocal','lectures','priceSubmissions'];
 let _binReady = false;
 let _platformETag = null; // بصمة آخر نسخة من /platform.json — تتيح 304 بدل إعادة التحميل
 let _sharedPollingStarted = false;
@@ -1545,7 +1545,7 @@ function disableSharedData(){
 
 // ===== DB (localStorage + Shared Storage) =====
 const DB = {
-  SHARED: ['members','joinRequests','memberRequests','notifications','certificates','groqApiKey','geminiApiKey','aiProvider','siteDiary','warehouseItems','warehouseTx','materialPricesLocal','lectures'],
+  SHARED: ['members','joinRequests','memberRequests','notifications','certificates','groqApiKey','geminiApiKey','aiProvider','siteDiary','warehouseItems','warehouseTx','materialPricesLocal','lectures','priceSubmissions'],
 
   _local(k) {
     try { const v = localStorage.getItem('qe2_'+k); return v ? JSON.parse(v) : null; } catch(e) { return null; }
@@ -2514,6 +2514,8 @@ function renderApp(app){
     {id:'warehouseinventory',icon:'fa-boxes',label:'جرد المستودع 🆕'},
     {id:'iqslibrary',icon:'fa-book-open',label:'مكتبة المواصفات IQS 🆕'},
     {id:'materialpriceslocal',icon:'fa-tags',label:'أسعار المواد المحلية 🆕'},
+    {id:'costestimate',icon:'fa-coins',label:'💰 الكلفة التقديرية 🆕'},
+    {id:'bbs',icon:'fa-scissors',label:'✂️ جدول قطع الحديد BBS 🆕'},
     {section:'الحسابات الإنشائية 🏗️'},
     {id:'concrete',icon:'fa-cube',label:'الكونكريت'},
     {id:'excavation',icon:'fa-hard-hat',label:'الحفريات'},
@@ -2575,6 +2577,8 @@ function renderApp(app){
     {id:'warehouseinventory',icon:'fa-boxes',label:'جرد المستودع 🆕'},
     {id:'iqslibrary',icon:'fa-book-open',label:'مكتبة المواصفات IQS 🆕'},
     {id:'materialpriceslocal',icon:'fa-tags',label:'أسعار المواد المحلية 🆕'},
+    {id:'costestimate',icon:'fa-coins',label:'💰 الكلفة التقديرية 🆕'},
+    {id:'bbs',icon:'fa-scissors',label:'✂️ جدول قطع الحديد BBS 🆕'},
     {section:'الحسابات الإنشائية 🏗️'},
     {id:'concrete',icon:'fa-cube',label:'الكونكريت'},
     {id:'excavation',icon:'fa-hard-hat',label:'الحفريات'},
@@ -2764,6 +2768,8 @@ function renderPage(){
     case'warehouseinventory':return renderWarehouseInventory();
     case'iqslibrary':return renderIQSLibrary();
     case'materialpriceslocal':return renderMaterialPricesLocal();
+    case'costestimate':return renderCostEstimate();
+    case'bbs':return renderBBS();
     default:return renderDashboard();
   }
 }
@@ -16457,7 +16463,8 @@ function renderFinalResults() {
           </tr>`).join('')}
         </tbody>
       </table></div>
-      <button class="excel-btn" onclick="exportFinalCalcsExcel()" style="margin-top:12px"><i class="fas fa-file-excel"></i> تصدير جميع الحسابات Excel</button>`}
+      <button class="excel-btn" onclick="exportFinalCalcsExcel()" style="margin-top:12px"><i class="fas fa-file-excel"></i> تصدير جميع الحسابات Excel</button>
+      <button class="btn btn-primary btn-sm" onclick="qsFinalResultsPDF()" style="margin-top:12px;margin-right:8px"><i class="fas fa-file-pdf"></i> تقرير PDF</button>`}
     </div>
 
     <div id="finalTab_plans" style="display:none">
@@ -16509,6 +16516,7 @@ function renderFinalResults() {
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="excel-btn" onclick="exportAllFinalResultsExcel()"><i class="fas fa-file-excel"></i> تصدير الكل Excel</button>
+        <button class="btn btn-primary btn-sm" onclick="qsFinalResultsPDF()"><i class="fas fa-file-pdf"></i> تقرير PDF</button>
         <button class="btn btn-danger btn-sm" onclick="clearAllFinalResults()"><i class="fas fa-trash"></i> مسح الكل</button>
       </div>
     </div>
@@ -19650,6 +19658,22 @@ function renderMaterialPricesLocal(){
     <button class="btn btn-primary" onclick="mpSaveItem()"><i class="fas fa-save"></i> حفظ / تحديث السعر</button>
 
     <hr style="margin:16px 0;border-color:var(--bd2)">
+    <div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.25);border-radius:12px;padding:14px">
+      <h4 style="margin:0 0 4px"><i class="fas fa-lightbulb" style="color:#22c55e"></i> اقتراح سعر جديد — لجميع الأعضاء</h4>
+      <div style="font-size:11.5px;color:var(--tm);line-height:1.8;margin-bottom:10px">اقترح سعر مادة من سوق مدينتك؛ يُراجَع من الإدارة قبل ظهوره في القائمة العامة.</div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div class="field"><label>اسم المادة</label><input type="text" id="psName" placeholder="حديد تسليح 16مم" maxlength="100"></div>
+        <div class="field"><label>الوحدة</label><input type="text" id="psUnit" placeholder="طن / م³ / كيس" maxlength="30"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px">
+        <div class="field"><label>السعر (دينار عراقي)</label><input type="number" id="psPrice" placeholder="0" min="0"></div>
+        <div class="field"><label>المدينة / السوق</label><input type="text" id="psCity" placeholder="بغداد، البصرة..." maxlength="60"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="mpSubmitPrice()"><i class="fas fa-paper-plane"></i> إرسال الاقتراح للمراجعة</button>
+    </div>
+    ${qsPricePendingHTML()}
+
+    <hr style="margin:16px 0;border-color:var(--bd2)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h4 style="margin:0">قائمة الأسعار (${prices.length})</h4>
       <div style="display:flex;gap:8px">
@@ -19669,9 +19693,9 @@ function mpRenderRows(list){
     const ageDays = Math.floor((now - new Date(p.updatedAt).getTime())/86400000);
     const stale = ageDays > 30;
     return `<tr>
-      <td>${p.name}</td><td>${p.unit}</td>
+      <td>${pcEscape(p.name)}</td><td>${pcEscape(p.unit)}</td>
       <td><strong>${(+p.price).toLocaleString('ar-IQ')}</strong></td>
-      <td>${p.city||'—'}</td>
+      <td>${pcEscape(p.city || '—')}</td>
       <td style="color:${stale?'var(--err)':'var(--tm)'}">${_fmtDate(p.updatedAt)} ${stale?'<i class="fas fa-exclamation-triangle" title="قديم - أكثر من 30 يوم"></i>':''}</td>
       <td><button class="btn btn-ghost btn-sm" onclick="mpDeleteItem('${p.id}')"><i class="fas fa-trash"></i></button></td>
     </tr>`;
@@ -19713,6 +19737,523 @@ function mpExportExcel(){
   if(!prices.length){ showToast('لا توجد بيانات للتصدير','error'); return; }
   const data = prices.map(p=>({ 'المادة':p.name, 'الوحدة':p.unit, 'السعر':p.price, 'المدينة':p.city, 'آخر تحديث':_fmtDate(p.updatedAt), 'بواسطة':p.updatedBy }));
   exportToExcel(data, 'أسعار المواد', 'أسعار_المواد_المحلية');
+}
+
+
+// ════════════════════════════════════════════════════════
+//  v25.18 — الكلفة التقديرية + جدول قطع الحديد BBS +
+//  تقرير PDF للنواتج + اقتراحات أسعار من الأعضاء
+// ════════════════════════════════════════════════════════
+
+// ---------- أدوات مشتركة ----------
+function qsExportJsonExcel(data, sheetName, filename){
+  if(!window.XLSX){ showToast('مكتبة Excel غير متاحة','error'); return false; }
+  if(!data || !data.length){ showToast('لا توجد بيانات للتصدير','error'); return false; }
+  try{
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, filename + '.xlsx');
+    showToast('تم تصدير ملف Excel بنجاح ✅','success');
+    return true;
+  }catch(e){ showToast('تعذّر تصدير Excel','error'); return false; }
+}
+
+// ---------- 1) الكلفة التقديرية ----------
+// مصدر الأسعار: customPrices الموجودة (تُعدَّل من صفحة أسعار السوق) +
+// جدول أسعار المواد المحلية كبديل عند تطابق الاسم.
+function qsCostDefaultPrices(){
+  return {cement:15000, rebar:1200000, sand:25000, gravel:30000, brick:120000, ceramic:45000, paint:8000, timber:25000};
+}
+function qsCostParseNum(v){
+  const n = Number(v);
+  return isFinite(n) ? n : 0;
+}
+// جدول مطابقة بنود النواتج مع مواد الأسعار (كلمات مفتاحية من اسم البند)
+const QS_COST_MATERIALS = [
+  {keys:['أسمنت','سمنت','اسمنت'], key:'cement', item:'أسمنت', priceUnit:'كيس'},
+  {keys:['رمل'], key:'sand', item:'رمل', priceUnit:'م³'},
+  {keys:['حصى','حصو'], key:'gravel', item:'حصى', priceUnit:'م³'},
+  {keys:['حديد','تسليح'], key:'rebar', item:'حديد تسليح', priceUnit:'طن', fromUnit:'كغ', factor:0.001},
+  {keys:['طابوق','بلوك'], key:'brick', item:'طابوق', priceUnit:'ألف قطعة', fromUnit:'قطعة', factor:0.001},
+  {keys:['سيراميك'], key:'ceramic', item:'سيراميك', priceUnit:'م²'},
+  {keys:['دهان','صبغ','طلاء'], key:'paint', item:'دهان', priceUnit:'جالون'},
+  {keys:['خشب','كونتر'], key:'timber', item:'خشب', priceUnit:'لوح'},
+];
+// يطابق بنداً من النواتج مع مادة مسعّرة؛ يعيد null إن لم يجد سعراً.
+// يحوّل الكمية لوحدة السعر عند الحاجة (كغ→طن، قطعة→ألف قطعة).
+function qsCostMatchPrice(label, unit){
+  const lab = String(label || '');
+  const custom = (typeof DB !== 'undefined') ? DB.get('customPrices', qsCostDefaultPrices()) : qsCostDefaultPrices();
+  for (const m of QS_COST_MATERIALS){
+    if (!m.keys.some(k => lab.indexOf(k) !== -1)) continue;
+    const price = qsCostParseNum(custom[m.key]);
+    if (!(price > 0)) continue;
+    let qtyUnit = String(unit || '');
+    let factor = 1;
+    if (m.fromUnit && qtyUnit === m.fromUnit && m.factor) factor = m.factor;
+    return { key:m.key, item:m.item, price:price, priceUnit:m.priceUnit, factor:factor };
+  }
+  // بديل: مطابقة بالاسم مع جدول أسعار المواد المحلية
+  try{
+    const local = (typeof DB !== 'undefined') ? DB.getAll('materialPricesLocal') : [];
+    const words = lab.split(/[\s\(\)\/\-—]+/).filter(w => w && w.length >= 3);
+    for (const p of local){
+      const pname = String(p.name || '');
+      if (!pname || !(qsCostParseNum(p.price) > 0)) continue;
+      if (words.some(w => pname.indexOf(w) !== -1) || lab.indexOf(pname) !== -1){
+        return { key:'local:' + p.id, item:pname, price:qsCostParseNum(p.price), priceUnit:String(p.unit || ''), factor:1 };
+      }
+    }
+  }catch(e){}
+  return null;
+}
+// يبني بنود كلفة من صفوف النواتج المحفوظة (calcHistory)
+function qsCostBuildLines(calcs){
+  const lines = [];
+  (calcs || []).forEach(function(r){
+    const v = qsCostParseNum(r.value);
+    if (!(v > 0)) return;
+    const m = qsCostMatchPrice(r.label, r.unit);
+    const qty = m ? +(v * (m.factor || 1)).toFixed(3) : v;
+    lines.push({
+      id: _newId('cost'),
+      item: m ? m.item : String(r.label || '').slice(0, 60),
+      qty: qty,
+      unit: m ? m.priceUnit : String(r.unit || ''),
+      price: m ? m.price : 0,
+      from: m ? 'import' : 'no-price'
+    });
+  });
+  return lines;
+}
+// دمج بنود مستوردة مع الموجودة: نفس البند+الوحدة تُجمع كميته
+function qsCostMergeLines(existing, imported){
+  const out = (existing || []).slice();
+  (imported || []).forEach(function(l){
+    const ex = out.find(x => x.item === l.item && x.unit === l.unit);
+    if (ex) { ex.qty = +(qsCostParseNum(ex.qty) + qsCostParseNum(l.qty)).toFixed(3); }
+    else out.push(l);
+  });
+  return out;
+}
+function qsCostTotals(lines){
+  const rows = (lines || []).map(function(l){
+    const total = +(qsCostParseNum(l.qty) * qsCostParseNum(l.price)).toFixed(2);
+    return { id:l.id, item:l.item, qty:qsCostParseNum(l.qty), unit:l.unit, price:qsCostParseNum(l.price), total:total };
+  });
+  const grand = +rows.reduce((a, r) => a + r.total, 0).toFixed(2);
+  return { rows:rows, grandTotal:grand, count:rows.length };
+}
+function qsCostLoad(){ try { const v = JSON.parse(localStorage.getItem('qs_cost_lines') || '[]'); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+function qsCostSave(lines){ try { localStorage.setItem('qs_cost_lines', JSON.stringify(lines || [])); } catch(e){} }
+function qsCostRenderRows(lines){
+  const t = qsCostTotals(lines);
+  if (!t.rows.length) return '<tr><td colspan="6" style="text-align:center;color:var(--tm)">لا توجد بنود بعد — استورد من النواتج أو أضف بنداً يدوياً</td></tr>';
+  return t.rows.map(function(r, i){
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td style="font-weight:600">' + pcEscape(r.item) + (r.price <= 0 ? ' <span style="color:var(--err);font-size:10px">— بدون سعر</span>' : '') + '</td>' +
+      '<td><input type="number" min="0" step="any" value="' + r.qty + '" style="width:90px" onchange="qsCostSetQty(\'' + r.id + '\', this.value)"></td>' +
+      '<td>' + pcEscape(r.unit) + '</td>' +
+      '<td><input type="number" min="0" step="any" value="' + r.price + '" style="width:110px" onchange="qsCostSetPrice(\'' + r.id + '\', this.value)"></td>' +
+      '<td style="color:var(--acc);font-weight:700">' + r.total.toLocaleString('ar-IQ') + '</td>' +
+      '<td><button class="btn btn-ghost btn-sm" onclick="qsCostDeleteLine(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
+    '</tr>';
+  }).join('');
+}
+function qsCostRefresh(){
+  const lines = qsCostLoad();
+  const t = qsCostTotals(lines);
+  const body = document.getElementById('qsCostBody');
+  if (body) body.innerHTML = qsCostRenderRows(lines);
+  const g = document.getElementById('qsCostGrand');
+  if (g) g.textContent = t.grandTotal.toLocaleString('ar-IQ') + ' د.ع';
+  const c = document.getElementById('qsCostCount');
+  if (c) c.textContent = t.count;
+}
+function qsCostSetPrice(id, val){
+  const lines = qsCostLoad();
+  const l = lines.find(x => x.id === id);
+  if (l) { l.price = Math.max(0, qsCostParseNum(val)); qsCostSave(lines); qsCostRefresh(); }
+}
+function qsCostSetQty(id, val){
+  const lines = qsCostLoad();
+  const l = lines.find(x => x.id === id);
+  if (l) { l.qty = Math.max(0, qsCostParseNum(val)); qsCostSave(lines); qsCostRefresh(); }
+}
+function qsCostDeleteLine(id){
+  qsCostSave(qsCostLoad().filter(x => x.id !== id));
+  qsCostRefresh();
+}
+function qsCostAddLine(){
+  const item = (document.getElementById('qsCostItem')?.value || '').trim();
+  const qty = qsCostParseNum(document.getElementById('qsCostQty')?.value);
+  const unit = (document.getElementById('qsCostUnit')?.value || '').trim();
+  const price = qsCostParseNum(document.getElementById('qsCostPrice')?.value);
+  if (!item || !(qty > 0) || !unit){ showToast('أدخل اسم البند والكمية والوحدة','error'); return; }
+  const lines = qsCostLoad();
+  lines.push({ id:_newId('cost'), item:item, qty:qty, unit:unit, price:Math.max(0, price), from:'manual' });
+  qsCostSave(lines);
+  showToast('تمت إضافة البند ✅','success');
+  navigate('costestimate');
+}
+function qsCostImport(){
+  let calcs = [];
+  try { calcs = (typeof _gatherAllCalcs === 'function') ? _gatherAllCalcs() : []; } catch(e){}
+  if (!calcs.length){ showToast('لا توجد نواتج محفوظة للاستيراد — أجرِ حساباً أولاً','warning'); return; }
+  const built = qsCostBuildLines(calcs);
+  const noPrice = built.filter(l => l.price <= 0).length;
+  const merged = qsCostMergeLines(qsCostLoad(), built);
+  qsCostSave(merged);
+  showToast('تم الاستيراد: ' + built.length + ' بنداً' + (noPrice ? ' (' + noPrice + ' بدون سعر — أدخل سعرها يدوياً)' : '') + ' ✅','success');
+  navigate('costestimate');
+}
+function qsCostClear(){
+  if (!confirm('هل تريد مسح كل بنود الكلفة التقديرية؟')) return;
+  qsCostSave([]);
+  navigate('costestimate');
+  showToast('تم المسح','info');
+}
+function qsCostExportExcel(){
+  const t = qsCostTotals(qsCostLoad());
+  if (!t.rows.length){ showToast('لا توجد بنود للتصدير','error'); return; }
+  const data = t.rows.map(function(r, i){ return { '#':i + 1, 'البند':r.item, 'الكمية':r.qty, 'الوحدة':r.unit, 'سعر الوحدة (د.ع)':r.price, 'المجموع (د.ع)':r.total }; });
+  data.push({ '#':'', 'البند':'المجموع الكلي', 'الكمية':'', 'الوحدة':'', 'سعر الوحدة (د.ع)':'', 'المجموع (د.ع)':t.grandTotal });
+  qsExportJsonExcel(data, 'الكلفة التقديرية', 'الكلفة_التقديرية');
+}
+function renderCostEstimate(){
+  const lines = qsCostLoad();
+  const t = qsCostTotals(lines);
+  return `
+  <div class="card">
+    <div class="card-header"><i class="fas fa-coins" style="color:#22c55e"></i> الكلفة التقديرية — تقدير كلفة المشروع</div>
+    <div class="alert alert-info"><i class="fas fa-info-circle"></i> الأسعار <strong>تقريبية يدوية</strong> من جدول أسعار المواد (عدّلها من صفحة «أسعار السوق») — ليست أسعاراً رسمية ولا تُحدَّث تلقائياً؛ راجعها قبل اعتماد أي كلفة.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-primary btn-sm" onclick="qsCostImport()"><i class="fas fa-download"></i> استيراد من النواتج المحفوظة</button>
+      <button class="btn btn-ghost btn-sm" onclick="qsCostExportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+      <button class="btn btn-danger btn-sm" onclick="qsCostClear()"><i class="fas fa-trash"></i> مسح الكل</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px">
+      <div class="field"><label>البند</label><input type="text" id="qsCostItem" placeholder="أسمنت، حديد، رمل..."></div>
+      <div class="field"><label>الوحدة</label><input type="text" id="qsCostUnit" placeholder="كيس / طن / م³"></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px">
+      <div class="field"><label>الكمية</label><input type="number" id="qsCostQty" placeholder="0" min="0" step="any"></div>
+      <div class="field"><label>سعر الوحدة (د.ع)</label><input type="number" id="qsCostPrice" placeholder="0" min="0" step="any"></div>
+    </div>
+    <button class="btn btn-primary" onclick="qsCostAddLine()"><i class="fas fa-plus"></i> إضافة بند</button>
+    <hr style="margin:16px 0;border-color:var(--bd2)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h4 style="margin:0">بنود الكلفة (<span id="qsCostCount">${t.count}</span>)</h4>
+      <div style="font-size:13px">المجموع الكلي: <strong id="qsCostGrand" style="color:var(--acc);font-size:16px">${t.grandTotal.toLocaleString('ar-IQ')} د.ع</strong></div>
+    </div>
+    <div style="overflow-x:auto">
+    <table class="result-table"><thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة (د.ع)</th><th>المجموع (د.ع)</th><th></th></tr></thead>
+    <tbody id="qsCostBody">${qsCostRenderRows(lines)}</tbody></table>
+    </div>
+    <div style="font-size:11px;color:var(--tm);margin-top:10px;line-height:1.8">تُحفظ البنود على هذا الجهاز فقط. عدّل الكمية أو سعر الوحدة مباشرة من الجدول. الاستيراد يطابق بنود النواتج مع مواد الأسعار تلقائياً (أسمنت، رمل، حصى، حديد، طابوق...) ويحوّل الوحدات عند الحاجة (كغ ← طن).</div>
+  </div>`;
+}
+
+// ---------- 2) جدول قطع الحديد BBS ----------
+// الوزن = الطول الكلي (م) × وزن المتر (كغ/م) حيث وزن المتر = القطر² ÷ 162
+function qsBbsLineCalc(diam, len, qty){
+  const d = qsCostParseNum(diam);
+  const l = qsCostParseNum(len);
+  const q = qsCostParseNum(qty);
+  const totalLen = +(l * q).toFixed(2);
+  const wpm = (d > 0) ? (d * d) / 162 : 0;
+  const weightKg = +(totalLen * wpm).toFixed(2);
+  return { totalLen:totalLen, weightKg:weightKg, wpm:+wpm.toFixed(3) };
+}
+function qsBbsTotals(lines){
+  const rows = (lines || []).map(function(l){
+    const c = qsBbsLineCalc(l.diam, l.len, l.qty);
+    return { id:l.id, mark:l.mark, element:l.element, diam:qsCostParseNum(l.diam), len:qsCostParseNum(l.len), qty:qsCostParseNum(l.qty), totalLen:c.totalLen, weightKg:c.weightKg };
+  });
+  const byDiam = {};
+  rows.forEach(function(r){
+    if (!byDiam[r.diam]) byDiam[r.diam] = { len:0, weight:0 };
+    byDiam[r.diam].len = +(byDiam[r.diam].len + r.totalLen).toFixed(2);
+    byDiam[r.diam].weight = +(byDiam[r.diam].weight + r.weightKg).toFixed(2);
+  });
+  Object.keys(byDiam).forEach(function(d){ byDiam[d].bars12 = Math.ceil(byDiam[d].len / 12); });
+  const totalLen = +rows.reduce((a, r) => a + r.totalLen, 0).toFixed(2);
+  const totalWeight = +rows.reduce((a, r) => a + r.weightKg, 0).toFixed(2);
+  return { rows:rows, byDiam:byDiam, totalLen:totalLen, totalWeight:totalWeight, count:rows.length };
+}
+function qsBbsLoad(){ try { const v = JSON.parse(localStorage.getItem('qs_bbs_lines') || '[]'); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
+function qsBbsSave(lines){ try { localStorage.setItem('qs_bbs_lines', JSON.stringify(lines || [])); } catch(e){} }
+function qsBbsRenderRows(lines){
+  const t = qsBbsTotals(lines);
+  if (!t.rows.length) return '<tr><td colspan="8" style="text-align:center;color:var(--tm)">لا توجد قصات بعد — أضف أول قصّة من النموذج أعلاه</td></tr>';
+  return t.rows.map(function(r, i){
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td style="font-weight:700">' + pcEscape(r.mark) + '</td>' +
+      '<td>' + pcEscape(r.element) + '</td>' +
+      '<td>⌀' + r.diam + '</td>' +
+      '<td>' + r.len + '</td>' +
+      '<td>' + r.qty + '</td>' +
+      '<td style="color:var(--acc);font-weight:700">' + r.totalLen.toLocaleString('ar-IQ') + '</td>' +
+      '<td style="color:var(--acc);font-weight:700">' + r.weightKg.toLocaleString('ar-IQ') + '</td>' +
+      '<td><button class="btn btn-ghost btn-sm" onclick="qsBbsDelete(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
+    '</tr>';
+  }).join('');
+}
+function qsBbsRenderTotals(lines){
+  const t = qsBbsTotals(lines);
+  if (!t.rows.length) return '';
+  const perDiam = Object.keys(t.byDiam).sort((a, b) => a - b).map(function(d){
+    const b = t.byDiam[d];
+    return '<div style="background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;text-align:center">'
+      + '<div style="font-size:15px;font-weight:900">⌀' + d + ' مم</div>'
+      + '<div style="font-size:11px;color:var(--tm);line-height:1.9">الطول: ' + b.len.toLocaleString('ar-IQ') + ' م<br>الوزن: ' + b.weight.toLocaleString('ar-IQ') + ' كغ<br>قضبان 12م: ' + b.bars12 + '</div></div>';
+  }).join('');
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' + perDiam + '</div>'
+    + '<div style="margin-top:12px;font-size:14px">الإجمالي: <strong style="color:var(--acc)">الطول ' + t.totalLen.toLocaleString('ar-IQ') + ' م — الوزن ' + t.totalWeight.toLocaleString('ar-IQ') + ' كغ (' + (t.totalWeight / 1000).toFixed(3) + ' طن)</strong></div>';
+}
+function qsBbsRefresh(){
+  const lines = qsBbsLoad();
+  const body = document.getElementById('qsBbsBody');
+  if (body) body.innerHTML = qsBbsRenderRows(lines);
+  const tot = document.getElementById('qsBbsTotals');
+  if (tot) tot.innerHTML = qsBbsRenderTotals(lines);
+  const c = document.getElementById('qsBbsCount');
+  if (c) c.textContent = qsBbsTotals(lines).count;
+}
+function qsBbsAdd(){
+  const mark = (document.getElementById('qsBbsMark')?.value || '').trim();
+  const element = (document.getElementById('qsBbsElement')?.value || '').trim();
+  const diam = qsCostParseNum(document.getElementById('qsBbsDiam')?.value);
+  const len = qsCostParseNum(document.getElementById('qsBbsLen')?.value);
+  const qty = qsCostParseNum(document.getElementById('qsBbsQty')?.value);
+  if (!mark || !element || !(diam > 0) || !(len > 0) || !(qty > 0)){ showToast('أدخل العلامة والعنصر والقطر وطول القطع والعدد','error'); return; }
+  const lines = qsBbsLoad();
+  lines.push({ id:_newId('bbs'), mark:mark, element:element, diam:diam, len:len, qty:qty });
+  qsBbsSave(lines);
+  showToast('تمت إضافة القصّة ✅','success');
+  navigate('bbs');
+}
+function qsBbsDelete(id){
+  qsBbsSave(qsBbsLoad().filter(x => x.id !== id));
+  qsBbsRefresh();
+}
+function qsBbsClear(){
+  if (!confirm('هل تريد مسح كل جدول القطع؟')) return;
+  qsBbsSave([]);
+  navigate('bbs');
+  showToast('تم المسح','info');
+}
+function qsBbsExportExcel(){
+  const t = qsBbsTotals(qsBbsLoad());
+  if (!t.rows.length){ showToast('لا توجد قصات للتصدير','error'); return; }
+  const data = t.rows.map(function(r, i){ return { '#':i + 1, 'العلامة':r.mark, 'العنصر':r.element, 'القطر (مم)':r.diam, 'طول القطع (م)':r.len, 'العدد':r.qty, 'الطول الكلي (م)':r.totalLen, 'الوزن (كغ)':r.weightKg }; });
+  data.push({ '#':'', 'العلامة':'الإجمالي', 'العنصر':'', 'القطر (مم)':'', 'طول القطع (م)':'', 'العدد':'', 'الطول الكلي (م)':t.totalLen, 'الوزن (كغ)':t.totalWeight });
+  qsExportJsonExcel(data, 'جدول قطع الحديد', 'جدول_قطع_الحديد_BBS');
+}
+function renderBBS(){
+  const lines = qsBbsLoad();
+  const t = qsBbsTotals(lines);
+  const diamOpts = [6,8,10,12,14,16,20,25,32].map(d => '<option value="' + d + '"' + (d === 12 ? ' selected' : '') + '>⌀' + d + ' مم</option>').join('');
+  return `
+  <div class="card">
+    <div class="card-header"><i class="fas fa-scissors" style="color:#f59e0b"></i> جدول قطع الحديد BBS — قائمة التقطيع</div>
+    <div class="alert alert-info"><i class="fas fa-info-circle"></i> أدخل قصّات الحديد (العلامة، العنصر، القطر، طول القطع، العدد) فيحسب النظام الطول الكلي والوزن (الوزن = الطول × القطر² ÷ 162) وعدد قضبان 12م اللازمة لكل قطر.</div>
+    <div class="grid-2" style="margin-bottom:8px">
+      <div class="field"><label>العلامة (Mark)</label><input type="text" id="qsBbsMark" placeholder="B1 / C1 / S1"></div>
+      <div class="field"><label>العنصر</label><input type="text" id="qsBbsElement" placeholder="سقف / عمود / جسر / قاعدة"></div>
+    </div>
+    <div class="grid-3" style="margin-bottom:12px">
+      <div class="field"><label>القطر</label><select id="qsBbsDiam">${diamOpts}</select></div>
+      <div class="field"><label>طول القطع (م)</label><input type="number" id="qsBbsLen" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="field"><label>العدد</label><input type="number" id="qsBbsQty" placeholder="0" min="0" step="1"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="qsBbsAdd()"><i class="fas fa-plus"></i> إضافة قصّة</button>
+      <button class="btn btn-ghost" onclick="qsBbsExportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+      <button class="btn btn-danger" onclick="qsBbsClear()"><i class="fas fa-trash"></i> مسح الكل</button>
+    </div>
+    <hr style="margin:16px 0;border-color:var(--bd2)">
+    <h4 style="margin:0 0 8px">قصّات الحديد (<span id="qsBbsCount">${t.count}</span>)</h4>
+    <div style="overflow-x:auto">
+    <table class="result-table"><thead><tr><th>#</th><th>العلامة</th><th>العنصر</th><th>القطر</th><th>طول القطع (م)</th><th>العدد</th><th>الطول الكلي (م)</th><th>الوزن (كغ)</th><th></th></tr></thead>
+    <tbody id="qsBbsBody">${qsBbsRenderRows(lines)}</tbody></table>
+    </div>
+    <div id="qsBbsTotals">${qsBbsRenderTotals(lines)}</div>
+    <div style="font-size:11px;color:var(--tm);margin-top:10px;line-height:1.8">تُحفظ القصّات على هذا الجهاز فقط. وزن المتر = القطر² ÷ 162 كغ/م (مثال: ⌀12 مم = 0.888 كغ/م).</div>
+  </div>`;
+}
+
+// ---------- 3) تقرير PDF للنواتج النهائية ----------
+// يبني HTML التقرير (خلفية بيضاء ونص داكن للطباعة) — كل القيم تُعقَّم بـ pcEscape
+function qsPdfReportHTML(calcs, meta){
+  const rows = (calcs || []).slice(0, 100);
+  const body = rows.length ? rows.map(function(r, i){
+    return '<tr><td style="padding:7px 8px;border:1px solid #ddd;text-align:center">' + (i + 1) + '</td>'
+      + '<td style="padding:7px 8px;border:1px solid #ddd">' + pcEscape(r.section || '') + '</td>'
+      + '<td style="padding:7px 8px;border:1px solid #ddd">' + pcEscape(r.label || '') + '</td>'
+      + '<td style="padding:7px 8px;border:1px solid #ddd;text-align:center;font-weight:700">' + pcEscape(String(r.value ?? '')) + '</td>'
+      + '<td style="padding:7px 8px;border:1px solid #ddd;text-align:center">' + pcEscape(r.unit || '') + '</td>'
+      + '<td style="padding:7px 8px;border:1px solid #ddd;text-align:center">' + pcEscape(r.date || '') + '</td></tr>';
+  }).join('') : '<tr><td colspan="6" style="padding:14px;text-align:center;color:#888">لا توجد حسابات محفوظة بعد</td></tr>';
+  const extra = (calcs || []).length > 100 ? '<p style="font-size:11px;color:#888">… و' + ((calcs || []).length - 100) + ' سجلاً آخر لم تُعرض في هذا التقرير.</p>' : '';
+  return '<div style="background:#ffffff;color:#173047;font-family:Cairo,Arial,sans-serif;direction:rtl;text-align:right;padding:28px 30px;width:794px;box-sizing:border-box">'
+    + '<div style="text-align:center;border-bottom:3px solid #e8a020;padding-bottom:14px;margin-bottom:18px">'
+    + '<div style="font-size:24px;font-weight:900;color:#173047">تقرير النواتج النهائية</div>'
+    + '<div style="font-size:14px;color:#555;margin-top:6px">منصة مهندس الكميات — ' + pcEscape(meta.project || 'مشروع') + '</div>'
+    + '<div style="font-size:12px;color:#888;margin-top:4px">أُعدّ بواسطة: ' + pcEscape(meta.user || '—') + ' — التاريخ: ' + pcEscape(meta.date || '') + '</div></div>'
+    + '<table style="width:100%;border-collapse:collapse;font-size:12px">'
+    + '<thead><tr style="background:#173047;color:#fff"><th style="padding:8px;border:1px solid #173047">#</th><th style="padding:8px;border:1px solid #173047">القسم</th><th style="padding:8px;border:1px solid #173047">العنصر</th><th style="padding:8px;border:1px solid #173047">القيمة</th><th style="padding:8px;border:1px solid #173047">الوحدة</th><th style="padding:8px;border:1px solid #173047">التاريخ</th></tr></thead>'
+    + '<tbody>' + body + '</tbody></table>' + extra
+    + '<p style="font-size:11px;color:#888;margin-top:18px">إجمالي السجلات: ' + (calcs || []).length + ' — القيم تقديرية وفق المدخلات؛ راجعها قبل الاعتماد.</p>'
+    + '<p style="font-size:11px;color:#888">أُنشئ بواسطة منصة مهندس الكميات.</p></div>';
+}
+// عدد صفحات A4 اللازمة لصورة بارتفاع معيّن (لحساب تقسيم الصورة الطويلة)
+function qsPdfPageCount(imgHmm, pageHmm){
+  const h = qsCostParseNum(imgHmm), p = qsCostParseNum(pageHmm);
+  if (!(h > 0) || !(p > 0)) return 1;
+  return Math.max(1, Math.ceil(h / p));
+}
+async function qsFinalResultsPDF(){
+  let calcs = [];
+  try { calcs = (typeof _gatherAllCalcs === 'function') ? _gatherAllCalcs() : []; } catch(e){}
+  if (!calcs.length){ showToast('لا توجد حسابات محفوظة — أجرِ حساباً أولاً','warning'); return; }
+  showToast('جارٍ إنشاء تقرير PDF...','info');
+  try{
+    if (typeof _ensureH2C === 'function'){ const ok = await _ensureH2C(); if (!ok){ showToast('تعذّرت مكتبة الرسم — تحقق من الإنترنت','error'); return; } }
+    if (!window.html2canvas){ showToast('مكتبة الرسم غير متاحة','error'); return; }
+    if (document.fonts && document.fonts.ready){ try{ await document.fonts.ready; }catch(e){} }
+    const meta = { project:'تقرير شامل', user:(typeof currentUser !== 'undefined' && currentUser && currentUser.name) || 'مهندس', date:new Date().toLocaleDateString('ar-IQ') };
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-100000px;top:0;width:794px;background:#ffffff;z-index:-9999;overflow:hidden';
+    holder.innerHTML = qsPdfReportHTML(calcs, meta);
+    document.body.appendChild(holder);
+    const target = holder.firstElementChild;
+    let canvas = null;
+    try{ canvas = await html2canvas(target, { scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false }); }catch(e){}
+    try{ document.body.removeChild(holder); }catch(e){}
+    if (!canvas){ showToast('تعذّر إنشاء التقرير — حاول مجدداً','error'); return; }
+    // بديل الطباعة إن غابت jsPDF
+    if (typeof _ensureJsPDF === 'function'){ const okP = await _ensureJsPDF(); if (!okP){ _qsPdfPrintFallback(canvas); return; } }
+    if (!(window.jspdf && window.jspdf.jsPDF)){ _qsPdfPrintFallback(canvas); return; }
+    const img = canvas.toDataURL('image/jpeg', 0.95);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const pw = pdf.internal.pageSize.getWidth();
+    const ph = pdf.internal.pageSize.getHeight();
+    const imgH = canvas.height * pw / canvas.width;
+    const pages = qsPdfPageCount(imgH, ph);
+    let pos = 0;
+    for (let p = 0; p < pages; p++){
+      if (p > 0) pdf.addPage();
+      pdf.addImage(img, 'JPEG', 0, pos, pw, imgH, '', 'FAST');
+      pos -= ph;
+    }
+    pdf.save('تقرير_النواتج_النهائية.pdf');
+    showToast('تم حفظ تقرير PDF ✅','success');
+  }catch(e){ showToast('خطأ في إنشاء PDF — حاول مجدداً','error'); }
+}
+function _qsPdfPrintFallback(canvas){
+  try{
+    const img = canvas.toDataURL('image/jpeg', 0.95);
+    const w = window.open('', '_blank');
+    if (!w){ showToast('تعذّر فتح نافذة الطباعة','error'); return; }
+    w.document.write('<html dir="rtl"><head><meta charset="UTF-8"><title>تقرير النواتج النهائية</title>'
+      + '<style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}img{width:100%;height:auto;display:block}</style></head><body>'
+      + '<img src="' + img + '" onload="setTimeout(function(){window.print()},400)"></body></html>');
+    w.document.close();
+    showToast('اختر «حفظ كـ PDF» من نافذة الطباعة','info');
+  }catch(e){ showToast('تعذّر إنشاء التقرير','error'); }
+}
+
+// ---------- 4) اقتراحات أسعار من الأعضاء ----------
+// تُحفظ في Firebase تحت platform/priceSubmissions (مفتاح مشترك — يُزامَن
+// تلقائياً عبر DB.set) وتبقى «معلّقة» حتى يعتمدها المدير أو يرفضها.
+function qsPriceValidate(name, unit, price, city){
+  const n = String(name || '').trim();
+  const u = String(unit || '').trim();
+  const c = String(city || '').trim();
+  const p = Number(price);
+  if (!n) return { ok:false, error:'أدخل اسم المادة' };
+  if (n.length > 100) return { ok:false, error:'اسم المادة طويل جداً (100 حرف كحد أقصى)' };
+  if (!u) return { ok:false, error:'أدخل الوحدة' };
+  if (u.length > 30) return { ok:false, error:'الوحدة طويلة جداً (30 حرفاً كحد أقصى)' };
+  if (!isFinite(p) || !(p > 0)) return { ok:false, error:'أدخل سعراً صحيحاً أكبر من صفر' };
+  if (p > 1000000000) return { ok:false, error:'السعر كبير جداً' };
+  if (c.length > 60) return { ok:false, error:'اسم المدينة طويل جداً (60 حرفاً كحد أقصى)' };
+  return { ok:true, error:'' };
+}
+// منطق خالص (يُختبَر): اعتماد اقتراح — ينقله إلى قائمة الأسعار العامة
+function qsPriceApprove(subs, prices, id, byName){
+  const list = (subs || []).slice();
+  const idx = list.findIndex(s => s.id === id);
+  if (idx === -1) return { subs:list, prices:(prices || []).slice(), applied:false };
+  const s = list[idx];
+  const plist = (prices || []).slice();
+  const ex = plist.findIndex(p => p.name === s.name && p.unit === s.unit);
+  const entry = { id: ex > -1 ? plist[ex].id : _newId('price'), name:s.name, unit:s.unit, price:s.price, city:s.city || '', updatedAt:new Date().toISOString(), updatedBy:(byName || 'الإدارة') + ' — اقتراح عضو' };
+  if (ex > -1) plist[ex] = entry; else plist.push(entry);
+  list.splice(idx, 1);
+  return { subs:list, prices:plist, applied:true };
+}
+// منطق خالص (يُختبَر): رفض اقتراح — يحذفه من قائمة المعلّقة
+function qsPriceReject(subs, id){
+  return (subs || []).filter(s => s.id !== id);
+}
+function mpSubmitPrice(){
+  const name = document.getElementById('psName')?.value?.trim() || '';
+  const unit = document.getElementById('psUnit')?.value?.trim() || '';
+  const price = parseFloat(document.getElementById('psPrice')?.value);
+  const city = document.getElementById('psCity')?.value?.trim() || '';
+  const v = qsPriceValidate(name, unit, price, city);
+  if (!v.ok){ showToast(v.error, 'error'); return; }
+  const subs = DB.getAll('priceSubmissions');
+  subs.push({ id:_newId('ps'), name:name, unit:unit, price:price, city:city, by:(typeof currentUser !== 'undefined' && currentUser && currentUser.name) || 'عضو', byEmail:(typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '', createdAt:new Date().toISOString(), status:'pending' });
+  DB.set('priceSubmissions', subs); // مشترك → يُرفع إلى Firebase فوراً
+  showToast('تم إرسال اقتراحك للمراجعة — يظهر في القائمة بعد موافقة الإدارة ✅','success');
+  navigate('materialpriceslocal');
+}
+function mpApprovePrice(id){
+  const res = qsPriceApprove(DB.getAll('priceSubmissions'), DB.getAll('materialPricesLocal'), id, (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || 'الإدارة');
+  if (!res.applied){ showToast('الاقتراح غير موجود','error'); return; }
+  DB.set('priceSubmissions', res.subs);
+  DB.set('materialPricesLocal', res.prices);
+  showToast('تم اعتماد السعر ونُشر في القائمة العامة ✅','success');
+  navigate('materialpriceslocal');
+}
+function mpRejectPrice(id){
+  DB.set('priceSubmissions', qsPriceReject(DB.getAll('priceSubmissions'), id));
+  showToast('تم رفض الاقتراح','info');
+  navigate('materialpriceslocal');
+}
+// قسم الاقتراحات المعلّقة (للمدير) + عدّاد اقتراحات العضو — يُدرج في صفحة الأسعار
+function qsPricePendingHTML(){
+  const subs = DB.getAll('priceSubmissions').filter(s => s.status === 'pending');
+  const isAdmin = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+  let h = '';
+  if (isAdmin){
+    if (!subs.length){
+      h += '<div class="alert alert-info" style="margin-top:14px"><i class="fas fa-inbox"></i> لا توجد اقتراحات أسعار معلّقة حالياً.</div>';
+    } else {
+      h += '<div style="margin-top:14px"><h4 style="margin:0 0 8px">⏳ اقتراحات أسعار معلّقة (' + subs.length + ')</h4>'
+        + '<table class="result-table"><thead><tr><th>المادة</th><th>الوحدة</th><th>السعر (د.ع)</th><th>المدينة</th><th>بواسطة</th><th>التاريخ</th><th></th></tr></thead><tbody>'
+        + subs.map(function(s){
+          return '<tr><td style="font-weight:600">' + pcEscape(s.name) + '</td><td>' + pcEscape(s.unit) + '</td>'
+            + '<td><strong>' + qsCostParseNum(s.price).toLocaleString('ar-IQ') + '</strong></td>'
+            + '<td>' + pcEscape(s.city || '—') + '</td>'
+            + '<td>' + pcEscape(s.by || '—') + '</td>'
+            + '<td style="font-size:11px;color:var(--tm)">' + _fmtDate(s.createdAt) + '</td>'
+            + '<td style="white-space:nowrap"><button class="btn btn-success btn-sm" onclick="mpApprovePrice(\'' + s.id + '\')"><i class="fas fa-check"></i> اعتماد</button> '
+            + '<button class="btn btn-danger btn-sm" onclick="mpRejectPrice(\'' + s.id + '\')"><i class="fas fa-times"></i> رفض</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+  } else {
+    const mine = subs.filter(s => s.byEmail && typeof currentUser !== 'undefined' && currentUser && s.byEmail === currentUser.email).length;
+    if (mine > 0) h += '<div class="alert alert-info" style="margin-top:14px"><i class="fas fa-clock"></i> لديك ' + mine + ' اقتراح سعر قيد مراجعة الإدارة.</div>';
+  }
+  return h;
 }
 
 
@@ -20007,6 +20548,8 @@ body.qs-rail-on #qsFabWrap{display:block}
     {id:'warehouseinventory',label:'جرد المستودع',icon:'fa-boxes',desc:'تتابع كميات المواد الداخلة والخارجة من مستودع الموقع، وتعرف الرصيد المتبقي من كل مادة لحظياً.'},
     {id:'iqslibrary',label:'مكتبة المواصفات IQS',icon:'fa-book-open',desc:'مرجع شامل للمواصفة القياسية العراقية (IQS) يمكنك تصفحه والبحث فيه عن أي بند تحتاجه بسرعة.'},
     {id:'materialpriceslocal',label:'أسعار المواد المحلية',icon:'fa-tags',desc:'قائمة بأسعار مواد البناء في السوق المحلي، يمكنك تحديثها يدوياً لاستخدامها بحسابات الكلفة الخاصة بك.'},
+    {id:'costestimate',label:'الكلفة التقديرية',icon:'fa-coins',desc:'يحوّل نواتج حساباتك إلى كلفة تقديرية للمشروع: يستورد الكميات من النواتج المحفوظة، يطابقها مع أسعار المواد، ويجمع المجموع الكلي — الأسعار تقريبية يدوية.'},
+    {id:'bbs',label:'جدول قطع الحديد BBS',icon:'fa-scissors',desc:'جدول تقطيع حديد التسليح: تدخل العلامة والعنصر والقطر وطول القطع والعدد، فيحسب الطول الكلي والوزن وعدد قضبان 12م، مع تصدير Excel.'},
     {id:'calctools',label:'الأدوات الحسابية',icon:'fa-calculator',desc:'مجموعة حاسبات هندسية سريعة ومتنوعة (تحويل وحدات، معادلات إنشائية شائعة، وغيرها) بواجهة واحدة مبسطة.'},
     {id:'qs-update',label:'تحديثات المنصة — التحقق من التحديثات',icon:'fa-arrows-rotate',desc:'تحقق من وجود نسخة جديدة من المنصة وثبّت التحديث — يظهر تنبيه تلقائياً أعلى الصفحة عند توفر نسخة أحدث.',target:'dashboard'},
     {id:'qs-settings',label:'الإعدادات',icon:'fa-cog',desc:'إعدادات المنصة: مفاتيح API، فحص الاتصال بالسيرفرات، والتحقق من التحديثات (صفحة المدير؛ الأعضاء يصلون لبطاقة التحديث من الرئيسية).',target:'apisettings'},
@@ -20154,7 +20697,7 @@ body.qs-rail-on #qsFabWrap{display:block}
     /* الحسابات الإنشائية — وصول مباشر من الرئيسية دون فتح درج الأدوات */
     h+='<div class="qsh-sec"><i class="fas fa-hard-hat gold"></i>الحسابات الإنشائية</div>';
     h+='<div class="qsh-recent">';
-    [['concrete','fa-calculator','#3b82f6','الكونكريت'],['rebar','fa-cogs','#8b5cf6','الحديد (جميع العناصر)'],['autotable','fa-drafting-compass','#22c55e','محوّل DXF إلى جداول'],['excavation','fa-hard-hat','#f59e0b','الحفريات'],['brickwork','fa-th-large','#ef4444','الطابوق / البلوك'],['formwork','fa-warehouse','#14b8a6','الشدات الخشبية'],['plastering','fa-border-all','#60a5fa','اللياسة'],['planmeasure','fa-ruler-combined','#f0a500','قراءة أطوال']].forEach(function(t){
+    [['concrete','fa-calculator','#3b82f6','الكونكريت'],['rebar','fa-cogs','#8b5cf6','الحديد (جميع العناصر)'],['costestimate','fa-coins','#22c55e','الكلفة التقديرية'],['bbs','fa-scissors','#f59e0b','جدول قطع الحديد'],['autotable','fa-drafting-compass','#22c55e','محوّل DXF إلى جداول'],['excavation','fa-hard-hat','#f59e0b','الحفريات'],['brickwork','fa-th-large','#ef4444','الطابوق / البلوك'],['formwork','fa-warehouse','#14b8a6','الشدات الخشبية'],['plastering','fa-border-all','#60a5fa','اللياسة'],['planmeasure','fa-ruler-combined','#f0a500','قراءة أطوال']].forEach(function(t){
       h+='<div class="qsh-rec" style="--cc:'+t[2]+';--ccbg:'+hexA(t[2],.14)+'" onclick="qsRailNav(\''+t[0]+'\')">'
         +'<div class="qsh-rec-ic"><i class="fas '+t[1]+'"></i></div>'
         +'<div><h5>'+t[3]+'</h5><p>حساب مباشر</p></div></div>';
