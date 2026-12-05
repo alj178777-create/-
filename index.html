@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.12 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.13 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.12) ▼
-const QS_APP_VERSION = '25.12';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.13) ▼
+const QS_APP_VERSION = '25.13';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -1142,9 +1142,12 @@ function startSharedPolling() {
    - الفحص التلقائي خفيف: يتخطى عند انقطاع الإنترنت أو إخفاء الصفحة،
      ولا يعيد رسم الشريط إذا كان معروضاً لنفس الإصدار، ولا يتداخل
      مع فحص سابق ما زال يجري (مهلة 8 ثوانٍ).
-   - الويب: زر "تحديث الآن" يعيد تحميل الصفحة متجاوزاً الكاش.
-   - تطبيق APK: الزر يفتح رابط تحميل APK الجديد (WebView لا يستطيع
-     استبدال ملفه المضمّن بنفسه).
+   - v25.13 — التحديث داخلي بالكامل: التطبيق (Capacitor) يحمّل الموقع
+     المنشور مباشرة (server.url في capacitor.config.json)، فالصفحة أصلها
+     الموقع الحي (github.io) وزر "تحديث الآن" يعيد تحميلها متجاوزاً
+     الكاش — بلا APK وبلا فتح GitHub إطلاقاً.
+   - فرع تنزيل APK يبقى احتياطياً فقط للنسخة المضمّنة (localhost/file:)
+     إذا لم يصل التطبيق إلى الموقع الحي.
    - فشل الشبكة أو 404 = صامت تماماً، ويعيد المحاولة لاحقاً.
    ================================================================ */
 function qsIsAPK() {
@@ -1152,6 +1155,12 @@ function qsIsAPK() {
     if (location.protocol === 'file:') return true;
     return /wv|Android.*Version\/[\d.]+/.test(navigator.userAgent || '');
   } catch(e) { return false; }
+}
+// v25.13 — كشف الوضع الداخلي: الصفحة محمّلة من الموقع الحي مباشرة
+// (github.io) — أي أن التطبيق يعرض المحتوى المنشور، والتحديث مجرد
+// إعادة تحميل فورية. لا يُستخدم user-agent ولا location.protocol هنا.
+function qsIsWebMode() {
+  try { return /(^|\.)github\.io$/i.test(location.hostname || ''); } catch(e) { return false; }
 }
 function qsVerParts(v) { return String(v || '0').split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
 function qsIsNewer(remote, current) {
@@ -1177,12 +1186,13 @@ function qsShowUpdateBanner(info) {
       bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:linear-gradient(135deg,#e8a020,#f5bc45);color:#080e1a;padding:10px 14px;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.4)';
       document.body.appendChild(bar);
     }
-    // v25.10: زر واحد دائماً — "تحميل التحديث"؛ التحميل نفسه لا يعتمد على
-    // كشف الجهاز (انظر qsUpdateNow)، فلا فرع هنا على qsIsAPK() إطلاقاً.
+    // v25.13: زر واحد دائماً — لابل حسب الوضع: في الوضع الداخلي
+    // (الصفحة من الموقع الحي) "🔄 تحديث الآن" يعيد التحميل فوراً داخل
+    // التطبيق، وفي النسخة المضمّنة فقط "⬇️ تحميل التحديث" (انظر qsUpdateNow).
     const notes = info.notes ? ' — ' + info.notes : '';
     bar.innerHTML =
       '<span>🔔 تحديث جديد متوفر: v' + info.version + notes + '</span>' +
-      '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">⬇️ تحميل التحديث</button>' +
+      '<button type="button" onclick="qsUpdateNow()" style="padding:7px 16px;border:none;border-radius:8px;background:#080e1a;color:#f5bc45;font-weight:800;cursor:pointer">' + (qsIsWebMode() ? '🔄 تحديث الآن' : '⬇️ تحميل التحديث') + '</button>' +
       '<button type="button" onclick="qsUpdateLater()" style="padding:7px 12px;border:1px solid #080e1a;border-radius:8px;background:transparent;color:#080e1a;font-weight:700;cursor:pointer">لاحقاً</button>';
     bar.style.display = 'flex';
     window._qsPendingUpdate = info;
@@ -1193,6 +1203,17 @@ function qsUpdateNow() {
     let info = window._qsPendingUpdate || {};
     if (!info.version) { // من بطاقة الإشعار بعد إعادة الفتح أو بعد "لاحقاً" — المعلومة محفوظة محلياً
       try { const _cur = JSON.parse(localStorage.getItem('qs_update_notice') || 'null'); if (_cur && _cur.version) info = { version: _cur.version, apk_url: _cur.apk_url, notes: _cur.notes }; } catch(e) {}
+    }
+    // v25.13 — الوضع الداخلي أولاً (الصفحة من الموقع الحي): التحديث
+    // إعادة تحميل فورية بمعامل إصدار جديد متجاوزاً الكاش — داخل التطبيق
+    // نفسه، بلا APK وبلا فتح GitHub إطلاقاً. فرع APK أدناه احتياطي فقط
+    // للنسخة المضمّنة (localhost/file:) إذا لم يصل التطبيق إلى الموقع.
+    if (qsIsWebMode()) {
+      const u = new URL(location.href);
+      u.searchParams.set('v', info.version || QS_APP_VERSION);
+      u.searchParams.set('t', String(Date.now()));
+      location.href = u.toString();
+      return;
     }
     // v25.10: لا فرع على qsIsAPK() هنا إطلاقاً — إن وُجد رابط APK يُفتح
     // (بعد HEAD-check، والاحتياطي صفحة الإصدارات)، وإلا يُعاد تحميل الصفحة
@@ -1247,7 +1268,7 @@ function qsUpdateNotif() {
     const cur = JSON.parse(localStorage.getItem('qs_update_notice') || 'null');
     if (!cur || !cur.version) return null;
     if (!qsIsNewer(cur.version, QS_APP_VERSION)) return null; // تم تثبيته — لا حاجة للإشعار
-    return { id: 'qs-update-' + cur.version, version: cur.version, title: '🔔 تحديث جديد متوفر v' + cur.version, message: 'حدث التطبيق — متوفر تحديث جديد.' + (cur.notes ? ' ' + cur.notes : '') + ' اضغط "تحميل التحديث" لتنزيل النسخة الجديدة.', forAdmin: false, email: (typeof currentUser !== 'undefined' && currentUser) ? currentUser.email : null, createdAt: cur.createdAt, read: !!cur.read, _isUpdate: true };
+    return { id: 'qs-update-' + cur.version, version: cur.version, title: '🔔 تحديث جديد متوفر v' + cur.version, message: 'حدث التطبيق — متوفر تحديث جديد.' + (cur.notes ? ' ' + cur.notes : '') + (qsIsWebMode() ? ' اضغط "تحديث الآن" لتحديث التطبيق فوراً داخل التطبيق.' : ' اضغط "تحميل التحديث" لتنزيل النسخة الجديدة.'), forAdmin: false, email: (typeof currentUser !== 'undefined' && currentUser) ? currentUser.email : null, createdAt: cur.createdAt, read: !!cur.read, _isUpdate: true };
   } catch(e) { return null; }
 }
 async function qsCheckUpdate(manual) {
@@ -2502,7 +2523,7 @@ function toggleNotif(){
                   <div style="font-size:12px;font-weight:700;color:var(--tx)">${n.title}</div>
                   <div style="font-size:11px;color:var(--tm);margin-top:2px">${n.message}</div>
                   <div style="font-size:10px;color:var(--tm);margin-top:4px">${fmtTime(n.createdAt)}</div>
-                  ${n._isUpdate?`<div style="margin-top:6px"><button onclick="qsUpdateNow()" style="padding:5px 12px;border:none;border-radius:7px;background:#e8a020;color:#080e1a;font-weight:800;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif">⬇️ تحميل التحديث</button></div>`:''}
+                  ${n._isUpdate?`<div style="margin-top:6px"><button onclick="qsUpdateNow()" style="padding:5px 12px;border:none;border-radius:7px;background:#e8a020;color:#080e1a;font-weight:800;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif">${qsIsWebMode()?'🔄 تحديث الآن':'⬇️ تحميل التحديث'}</button></div>`:''}
                 </div>`).join('')||'<div style="padding:30px;text-align:center;color:var(--tm)">لا توجد إشعارات</div>';
       }
     }catch(e){}
@@ -2939,7 +2960,7 @@ function renderNotifications(){
       <div style="font-size:13px;font-weight:700;color:var(--tx)">${pcEscape(n.title||'')}</div>
       <div style="font-size:12px;color:var(--tm);margin-top:3px;line-height:1.8">${pcEscape(n.message||'')}</div>
       <div style="font-size:11px;color:var(--tm);margin-top:5px">${n.createdAt?fmtTime(n.createdAt):''}</div>
-      ${n._isUpdate?`<div style="margin-top:8px"><button onclick="qsUpdateNow()" class="btn btn-primary btn-sm">⬇️ تحميل التحديث</button></div>`:''}
+      ${n._isUpdate?`<div style="margin-top:8px"><button onclick="qsUpdateNow()" class="btn btn-primary btn-sm">${qsIsWebMode()?'🔄 تحديث الآن':'⬇️ تحميل التحديث'}</button></div>`:''}
     </div>`).join('')}
     ${notifs.length>_qsNotifLimit?`<div style="text-align:center;margin-top:6px"><button onclick="qsShowMoreNotifs()" class="btn btn-ghost btn-sm">عرض المزيد (${notifs.length-_qsNotifLimit} متبقية)</button></div>`:''}
   </div>`;
