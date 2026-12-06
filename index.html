@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.28 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.29 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -700,7 +700,7 @@ details.tool-help .tool-help-body b{color:var(--tx)}
         <p>لوحة تحكم المدير</p>
       </div>
       <nav class="nav-section">
-        <div class="nav-label">الإدارة</div><button class="nav-btn " onclick="navigate('dashboard')"><i class="fas fa-home"></i><span>الرئيسية</span></button><button class="nav-btn active" onclick="navigate('apisettings')"><i class="fas fa-wifi"></i><span>🌐 البيانات المشتركة</span></button><button class="nav-btn " onclick="navigate('join-requests')"><i class="fas fa-user-plus"></i><span>طلبات الانضمام</span><span id="badge-join-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('member-requests')"><i class="fas fa-tasks"></i><span>طلبات الأعضاء</span><span id="badge-member-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('members-list')"><i class="fas fa-users"></i><span>الأعضاء</span></button><div class="nav-label">الأدوات الذكية 🤖</div><button class="nav-btn " onclick="navigate('aiboq')"><i class="fas fa-file-image"></i><span>قراءة BOQ بالذكاء</span></button><button class="nav-btn " onclick="navigate('aioptimize')"><i class="fas fa-lightbulb"></i><span>تحليل الهدر</span></button><button class="nav-btn " onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><span>أسعار السوق</span></button><button class="nav-btn " onclick="navigate('aiprediction')"><i class="fas fa-exclamation-triangle"></i><span>تنبؤ المشاكل</span></button><button class="nav-btn " onclick="navigate('aiplanchecker')"><i class="fas fa-search"></i><span>كشف أخطاء المخطط</span></button><button class="nav-btn " onclick="navigate('aichat')"><i class="fas fa-robot"></i><span>مساعد AI الهندسي</span></button><button class="nav-btn " onclick="navigate('arquantity')"><i class="fas fa-camera"></i><span>AR مسح الكميات</span></button><button class="nav-btn " onclick="navigate('smartwaste')"><i class="fas fa-cut"></i><span>محسّن الهالك الذكي</span></button><button class="nav-btn " onclick="navigate('materialdispatch')"><i class="fas fa-truck"></i><span>تدقيق صرف المواد</span></button><button class="nav-btn " onclick="navigate('autotable')"><i class="fas fa-drafting-compass"></i><span>محوّل DXF إلى جداول</span></button><button class="nav-btn " onclick="navigate('concretescheduler')"><i class="fas fa-truck-loading"></i><span>جدولة الصب المستمر</span></button><button class="nav-btn " onclick="navigate('voicebot')"><i class="fas fa-microphone"></i><span>بوت التلقيم الصوتي</span></button><button class="nav-btn " onclick="navigate('materialid')"><i class="fas fa-search-plus"></i><span>تعرف على المواد AI</span></button><button class="nav-btn " onclick="navigate('autocontract')"><i class="fas fa-file-contract"></i><span>توليد العقود تلقائياً 🆕</span></button><button class="nav-btn " onclick="navigate('boqschedule')"><i class="fas fa-calendar-alt"></i><span>BOQ × الجدول الزمني 🆕</span></button><button class="nav-btn " onclick="navigate('visualmarkup')"><i class="fas fa-paint-brush"></i><span>التلوين الذكي للمخططات 🆕</span></button><button class="nav-btn " onclick="navigate('digitalrfi')"><i class="fas fa-clipboard-check"></i><span>الاستلام الرقمي RFI 🆕</span></button><button class="nav-btn " onclick="navigate('plananalyze')"><i class="fas fa-eye"></i><span>تحليل المخططات الدقيق 🆕</span></button><div class="nav-label">إدارة الموقع 📋 🆕</div><button class="nav-btn " onclick="navigate('sitediary')"><i class="fas fa-book"></i><span>يوميات الموقع</span></button><button class="nav-btn " onclick="navigate('progressphoto')"><i class="fas fa-images"></i><span>نسبة الإنجاز بالصور AI</span></button><button class="nav-btn " onclick="navigate('warehouseinventory')"><i class="fas fa-boxes"></i><span>جرد المستودع</span></button><button class="nav-btn " onclick="navigate('iqslibrary')"><i class="fas fa-book-open"></i><span>مكتبة المواصفات IQS</span></button><button class="nav-btn " onclick="navigate('materialpriceslocal')"><i class="fas fa-tags"></i><span>أسعار المواد المحلية</span></button><div class="nav-label">الحسابات الإنشائية 🏗️</div><button class="nav-btn " onclick="navigate('concrete')"><i class="fas fa-cube"></i><span>الكونكريت</span></button><button class="nav-btn " onclick="navigate('excavation')"><i class="fas fa-hard-hat"></i><span>الحفريات</span></button><button class="nav-btn " onclick="navigate('brickwork')"><i class="fas fa-th-large"></i><span>الطابوق / البلوك</span></button><button class="nav-btn " onclick="navigate('rebar')"><i class="fas fa-cogs"></i><span>الحديد (جميع العناصر)</span></button><button class="nav-btn " onclick="navigate('rebarPro')"><i class="fas fa-drafting-compass" style="color:#f0a500"></i><span>🏗️ الحديد الاحترافي + AI 🆕</span></button><button class="nav-btn " onclick="navigate('formwork')"><i class="fas fa-warehouse"></i><span>الشدات الخشبية</span></button><button class="nav-btn " onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><span>الإنهاءات</span></button><button class="nav-btn " onclick="navigate('plastering')"><i class="fas fa-border-all"></i><span>اللياسة</span></button><button class="nav-btn " onclick="navigate('planmeasure')"><i class="fas fa-ruler-combined"></i><span>قراءة أطوال</span></button>
+        <div class="nav-label">الإدارة</div><button class="nav-btn " onclick="navigate('dashboard')"><i class="fas fa-home"></i><span>الرئيسية</span></button><button class="nav-btn active" onclick="navigate('apisettings')"><i class="fas fa-wifi"></i><span>🌐 البيانات المشتركة</span></button><button class="nav-btn " onclick="navigate('join-requests')"><i class="fas fa-user-plus"></i><span>طلبات الانضمام</span><span id="badge-join-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('member-requests')"><i class="fas fa-tasks"></i><span>طلبات الأعضاء</span><span id="badge-member-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('members-list')"><i class="fas fa-users"></i><span>الأعضاء</span></button><div class="nav-label">الأدوات الذكية 🤖</div><button class="nav-btn " onclick="navigate('aiboq')"><i class="fas fa-file-image"></i><span>قراءة BOQ بالذكاء</span></button><button class="nav-btn " onclick="navigate('aioptimize')"><i class="fas fa-lightbulb"></i><span>تحليل الهدر</span></button><button class="nav-btn " onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><span>أسعار السوق</span></button><button class="nav-btn " onclick="navigate('aiprediction')"><i class="fas fa-exclamation-triangle"></i><span>تنبؤ المشاكل</span></button><button class="nav-btn " onclick="navigate('aiplanchecker')"><i class="fas fa-search"></i><span>كشف أخطاء المخطط</span></button><button class="nav-btn " onclick="navigate('aichat')"><i class="fas fa-robot"></i><span>مساعد AI الهندسي</span></button><button class="nav-btn " onclick="navigate('arquantity')"><i class="fas fa-camera"></i><span>AR مسح الكميات</span></button><button class="nav-btn " onclick="navigate('smartwaste')"><i class="fas fa-cut"></i><span>محسّن الهالك الذكي</span></button><button class="nav-btn " onclick="navigate('materialdispatch')"><i class="fas fa-truck"></i><span>تدقيق صرف المواد</span></button><button class="nav-btn " onclick="navigate('autotable')"><i class="fas fa-drafting-compass"></i><span>محوّل DXF إلى جداول</span></button><button class="nav-btn " onclick="navigate('concretescheduler')"><i class="fas fa-truck-loading"></i><span>جدولة الصب المستمر</span></button><button class="nav-btn " onclick="navigate('voicebot')"><i class="fas fa-microphone"></i><span>بوت التلقيم الصوتي</span></button><button class="nav-btn " onclick="navigate('materialid')"><i class="fas fa-search-plus"></i><span>تعرف على المواد AI</span></button><button class="nav-btn " onclick="navigate('autocontract')"><i class="fas fa-file-contract"></i><span>توليد العقود تلقائياً 🆕</span></button><button class="nav-btn " onclick="navigate('boqschedule')"><i class="fas fa-calendar-alt"></i><span>BOQ × الجدول الزمني 🆕</span></button><button class="nav-btn " onclick="navigate('visualmarkup')"><i class="fas fa-paint-brush"></i><span>التلوين الذكي للمخططات 🆕</span></button><button class="nav-btn " onclick="navigate('digitalrfi')"><i class="fas fa-clipboard-check"></i><span>الاستلام الرقمي RFI 🆕</span></button><button class="nav-btn " onclick="navigate('plananalyze')"><i class="fas fa-eye"></i><span>تحليل المخططات الدقيق 🆕</span></button><div class="nav-label">إدارة الموقع 📋 🆕</div><button class="nav-btn " onclick="navigate('sitediary')"><i class="fas fa-book"></i><span>يوميات الموقع</span></button><button class="nav-btn " onclick="navigate('progressphoto')"><i class="fas fa-images"></i><span>نسبة الإنجاز بالصور AI</span></button><button class="nav-btn " onclick="navigate('warehouseinventory')"><i class="fas fa-boxes"></i><span>جرد المستودع</span></button><button class="nav-btn " onclick="navigate('iqslibrary')"><i class="fas fa-book-open"></i><span>مكتبة المواصفات IQS</span></button><button class="nav-btn " onclick="navigate('materialpriceslocal')"><i class="fas fa-tags"></i><span>أسعار المواد المحلية</span></button><div class="nav-label">الحسابات الإنشائية 🏗️</div><button class="nav-btn " onclick="navigate('concrete')"><i class="fas fa-cube"></i><span>الخرسانة</span></button><button class="nav-btn " onclick="navigate('excavation')"><i class="fas fa-hard-hat"></i><span>الحفر</span></button><button class="nav-btn " onclick="navigate('brickwork')"><i class="fas fa-th-large"></i><span>الطابوق / البلوك</span></button><button class="nav-btn " onclick="navigate('rebar')"><i class="fas fa-cogs"></i><span>الحديد (جميع العناصر)</span></button><button class="nav-btn " onclick="navigate('rebarPro')"><i class="fas fa-drafting-compass" style="color:#f0a500"></i><span>🏗️ الحديد الاحترافي + AI 🆕</span></button><button class="nav-btn " onclick="navigate('formwork')"><i class="fas fa-warehouse"></i><span>الشدات الخشبية</span></button><button class="nav-btn " onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><span>الإنهاءات</span></button><button class="nav-btn " onclick="navigate('plastering')"><i class="fas fa-border-all"></i><span>اللياسة</span></button><button class="nav-btn " onclick="navigate('planmeasure')"><i class="fas fa-ruler-combined"></i><span>قراءة أطوال</span></button>
       </nav>
       <div class="user-info">
         <div class="user-avatar">ا</div>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.28) ▼
-const QS_APP_VERSION = '25.28';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.29) ▼
+const QS_APP_VERSION = '25.29';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -2645,8 +2645,8 @@ function renderApp(app){
     {id:'costestimate',icon:'fa-coins',label:'💰 الكلفة التقديرية 🆕'},
     {id:'bbs',icon:'fa-scissors',label:'✂️ جدول قطع الحديد BBS 🆕'},
     {section:'الحسابات الإنشائية 🏗️'},
-    {id:'concrete',icon:'fa-cube',label:'الكونكريت'},
-    {id:'excavation',icon:'fa-hard-hat',label:'الحفريات'},
+    {id:'concrete',icon:'fa-cube',label:'الخرسانة'},
+    {id:'excavation',icon:'fa-hard-hat',label:'الحفر'},
     {id:'brickwork',icon:'fa-th-large',label:'الطابوق / البلوك'},
     {id:'rebar',icon:'fa-cogs',label:'الحديد (جميع العناصر)'},
     {id:'rebarPro',icon:'fa-drafting-compass',label:'🏗️ الحديد الاحترافي + AI'},
@@ -2708,8 +2708,8 @@ function renderApp(app){
     {id:'costestimate',icon:'fa-coins',label:'💰 الكلفة التقديرية 🆕'},
     {id:'bbs',icon:'fa-scissors',label:'✂️ جدول قطع الحديد BBS 🆕'},
     {section:'الحسابات الإنشائية 🏗️'},
-    {id:'concrete',icon:'fa-cube',label:'الكونكريت'},
-    {id:'excavation',icon:'fa-hard-hat',label:'الحفريات'},
+    {id:'concrete',icon:'fa-cube',label:'الخرسانة'},
+    {id:'excavation',icon:'fa-hard-hat',label:'الحفر'},
     {id:'brickwork',icon:'fa-th-large',label:'الطابوق / البلوك'},
     {id:'rebar',icon:'fa-cogs',label:'الحديد (جميع العناصر)'},
     {id:'rebarPro',icon:'fa-drafting-compass',label:'🏗️ الحديد الاحترافي + AI'},
@@ -3102,7 +3102,7 @@ function renderDashboard(){
     <div class="quick-action" onclick="navigate('rebar')"><i class="fas fa-cogs"></i><h4>حساب الحديد</h4><p>جميع العناصر الإنشائية</p></div>
     <div class="quick-action" onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><h4>الإنهاءات</h4><p>سيراميك، بياض، دهان</p></div>
     <div class="quick-action" onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><h4>أسعار السوق</h4><p>أسعار تقريبية قابلة للتحديث يدوياً</p></div>
-    <div class="quick-action" onclick="navigate('concrete')"><i class="fas fa-cube"></i><h4>الكونكريت</h4><p>مع حساب الرمل والحصى</p></div>
+    <div class="quick-action" onclick="navigate('concrete')"><i class="fas fa-cube"></i><h4>الخرسانة</h4><p>مع حساب الرمل والحصى</p></div>
     <div class="quick-action" onclick="navigate('calctools')"><i class="fas fa-calculator"></i><h4>الأدوات الحسابية</h4><p>محوّل وحدات · خلطات · Cut&Fill</p></div>
   </div>`}`;
 }
@@ -3303,7 +3303,7 @@ function renderPro(){
       <p>أنت تستخدم النسخة الاحترافية الكاملة من منصة مهندس الكميات (الإصدار v${QS_APP_VERSION}) — جميع الميزات مفتوحة لديك، ولا توجد نسخة أخرى للشراء أو الترقية.</p>
       <p style="margin-top:10px"><b>ما تشمله نسختك:</b></p>
       <ul style="padding-right:18px;line-height:2">
-        <li>جميع حاسبات الكميات (كونكريت، حديد، طابوق، حفريات، شدات، إنهاءات، لياسة)</li>
+        <li>جميع حاسبات الكميات (خرسانة، حديد، طابوق، حفر، شدات، إنهاءات، لياسة)</li>
         <li>أدوات الذكاء الاصطناعي (12 أداة) — تعمل بمفتاح مدير المنصة المشترك، أو بمفتاحك الخاص من صفحة «حسابي»</li>
         <li>قراءة BOQ ومحوّل DXF إلى جداول</li>
         <li>إدارة المشاريع والكلفة، يوميات الموقع، النواتج والتقارير</li>
@@ -3486,7 +3486,7 @@ function checkRebarRatio(ratio, min, max, elementName) {
 // ============================================================
 // ===== CONCRETE PAGE =====
 // ============================================================
-// v25.5: حفظ مدخلات الكونكريت محلياً (localStorage فقط) فتبقى عند التنقل بين الصفحات
+// v25.5: حفظ مدخلات الخرسانة محلياً (localStorage فقط) فتبقى عند التنقل بين الصفحات
 function qsSaveConcreteInputs(){
   try{
     const v={};
@@ -3534,7 +3534,7 @@ function renderConcrete(){
   const code = getCode();
   return `
   <div class="card">
-    <div class="card-header"><i class="fas fa-cube"></i> حساب الكونكريت — ${codeLabel()}</div>
+    <div class="card-header"><i class="fas fa-cube"></i> حساب الخرسانة — ${codeLabel()}</div>
 
     <div class="alert alert-info" style="font-size:12px">
       <i class="fas fa-info-circle"></i>
@@ -3669,9 +3669,9 @@ function calcConcrete(){
     ['الكود المطبق', codeLabel(), ''],
     ['الأبعاد', dimStr, ''],
     ['العدد', N, 'قطعة'],
-    ['حجم الكونكريت الصافي  (V صافي)', +netVol, 'م³'],
-    ['هدر الكونكريت ('+wastePct+'%)', +(netVol*(code.concreteWasteFactor-1)).toFixed(3), 'م³'],
-    ['حجم الكونكريت مع الهدر  (Vnet × '+code.concreteWasteFactor+')', volWithWaste, 'م³'],
+    ['حجم الخرسانة الصافي  (V صافي)', +netVol, 'م³'],
+    ['هدر الخرسانة ('+wastePct+'%)', +(netVol*(code.concreteWasteFactor-1)).toFixed(3), 'م³'],
+    ['حجم الخرسانة مع الهدر  (Vnet × '+code.concreteWasteFactor+')', volWithWaste, 'م³'],
     ['── المواد — نسبة الخلط '+mix+' ──','',''],
     ['الحجم الجاف  (Vconcrete × 1.54)', Vdry, 'م³'],
     ['حجم الأسمنت  (Vdry × '+mixParts[0]+'/'+mixTotal+')', Vcement, 'م³'],
@@ -3686,10 +3686,10 @@ function calcConcrete(){
   const el = document.getElementById('concreteResult');
   if(el) el.innerHTML='';
   window._lastConcreteData = data;
-  showStructuralResultDashboard(data,'حساب الكونكريت — '+codeLabel(),'fa-cube','concreteResult','الكونكريت');
+  showStructuralResultDashboard(data,'حساب الخرسانة — '+codeLabel(),'fa-cube','concreteResult','الخرسانة');
 }
 
-function exportConcrete(){if(window._lastConcreteData)exportToExcel(window._lastConcreteData,'الكونكريت','حساب_الكونكريت');}
+function exportConcrete(){if(window._lastConcreteData)exportToExcel(window._lastConcreteData,'الخرسانة','حساب_الخرسانة');}
 
 // ============================================================
 // ===== UNIVERSAL STRUCTURAL RESULT DASHBOARD =====
@@ -3699,6 +3699,14 @@ let _sdSearch={};
 let _sdData={};
 
 function showStructuralResultDashboard(data, title, icon, resultElId, exportKey) {
+  // Clean results: strip formula fragments from result labels at the single
+  // choke point (display only — values untouched; callers keep their copy,
+  // so Excel export from the calc page keeps its full labels).
+  const _cleanData=(data||[]).map(function(r){
+    return [qsCleanResultLabel(r[0]), r[1], r[2]];
+  });
+  data=_cleanData;
+  title=qsCleanResultLabel(title);
   _sdData[resultElId] = data;
   // v25.5: كل حساب يُحفظ تلقائياً في النواتج النهائية (localStorage فقط —
   // 'calcHistory' ليس مفتاحاً مشتركاً فلا يُزامَن مع Firebase)
@@ -3781,7 +3789,7 @@ function _renderSD(elId, title, icon, exportKey) {
       return `<tr class="sd-info-row" style="${rowStyle}">
         <td><span class="sd-num">${rowNum}</span></td>
         <td><span class="sd-item-name" style="font-size:11px">${r[0]}</span></td>
-        <td colspan="4" style="color:var(--tm);font-size:12px">${r[1]} <small>${r[2]}</small></td>
+        <td colspan="3" style="color:var(--tm);font-size:12px">${r[1]} <small>${r[2]}</small></td>
         <td>—</td>
       </tr>`;
     }
@@ -3789,8 +3797,7 @@ function _renderSD(elId, title, icon, exportKey) {
       <td><span class="sd-num">${rowNum}</span></td>
       <td><span class="sd-item-name">${r[0]}</span></td>
       <td style="color:var(--tm);font-size:11px">${title}</td>
-      <td><span class="sd-unit">${r[2]}</span></td>
-      <td><span class="sd-qty">${Number(r[1]).toLocaleString('ar-IQ',{maximumFractionDigits:3})}</span></td>
+      <td><span class="sd-qty">${Number(r[1]).toLocaleString('ar-IQ',{maximumFractionDigits:3})}</span> <span class="sd-unit">${r[2]}</span></td>
       <td><input type="number" class="sd-price-input" id="sd-price-${elId}-${globalIdx}" value="0" min="0" step="1" placeholder="0" oninput="_updateSDTotals('${elId}','${title}','${icon}','${exportKey}')"></td>
       <td><span class="sd-total-cell" id="sd-tot-${elId}-${globalIdx}">0</span></td>
     </tr>`;
@@ -3848,7 +3855,7 @@ function _renderSD(elId, title, icon, exportKey) {
       <table class="sd-table">
         <thead>
           <tr>
-            <th>#</th><th>البند</th><th>الوصف</th><th>الوحدة</th>
+            <th>#</th><th>البند</th><th>الوصف</th>
             <th>الكمية</th><th>سعر الوحدة (د.ع)</th><th>الإجمالي (د.ع)</th>
           </tr>
         </thead>
@@ -3936,7 +3943,7 @@ function _sdExport(elId,exportKey){const data=_sdData[elId];if(data)exportToExce
 function renderExcavation(){
   return `
   <div class="card">
-    <div class="card-header"><i class="fas fa-hard-hat"></i> حساب الحفريات — ${codeLabel()}</div>
+    <div class="card-header"><i class="fas fa-hard-hat"></i> حساب الحفر — ${codeLabel()}</div>
     <div class="alert alert-info" style="font-size:12px">
       <i class="fas fa-info-circle"></i> يشمل الحساب: الحجم الصافي + معامل التفكك + حجم الردم المرتجع + الزيادة الجانبية
     </div>
@@ -3975,7 +3982,7 @@ function renderExcavation(){
       <div class="field"><label>حجم سيارة التراب (م³)</label><input type="number" id="eTruck" value="10" step="1" min="1"></div>
     </div>
     <div id="excavAdviceBox" style="display:none;background:rgba(232,160,32,.07);border:1px solid rgba(232,160,32,.2);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--acl)"></div>
-    <button class="btn btn-primary" onclick="calcExcavation()"><i class="fas fa-calculator"></i> احسب الحفريات</button>
+    <button class="btn btn-primary" onclick="calcExcavation()"><i class="fas fa-calculator"></i> احسب الحفر</button>
     <div id="excavResult"></div>
   </div>`;
 }
@@ -3986,7 +3993,7 @@ function updateExcavAdvice(){
   if(!box) return;
   const tips = {
     strip:'حفرة شريطية: تُحسب على طول المحاور مع تقاطعاتها. الزيادة الجانبية الموصى بها 30-50 سم.',
-    pad:'حفرة منفردة: تُحسب لكل قاعدة منفردة. انتبه لعدم تداخل الحفريات المجاورة.',
+    pad:'حفرة منفردة: تُحسب لكل قاعدة منفردة. انتبه لعدم تداخل الحفر المجاورة.',
     raft:'حفرة لبشة: تغطي مساحة البناء الكاملة. يُوصى بزيادة 50 سم لكل جانب.',
     basement:'بدروم: يتطلب دعم جوانب الحفر ودراسة ضغط التربة. احسب تكلفة الدعم.',
     trench:'خندق: للصرف الصحي أو البنية التحتية. يُراعى ميل جانبي لمنع الانهيار.',
@@ -4036,7 +4043,7 @@ function calcExcavation(){
     volNet = (D/6)*(Abot + 4*Amid + Atop) * N;
   }
 
-  // معادلات الحفريات (حسب ملف المعادلات):
+  // معادلات الحفر (حسب ملف المعادلات):
   // Vbulk = Vnet × معامل التفكك
   // Vbackfill = Vnet × (Refill%) — حجم الردم من الحجم الصافي
   // Vdispose = Vbulk - Vbackfill × bulkFactor  (الردم يُحسب بحجمه المُفكك)
@@ -4073,7 +4080,7 @@ function calcExcavation(){
   window._lastExcavData=data;
   const el=document.getElementById('excavResult');
   if(el)el.innerHTML='';
-  showStructuralResultDashboard(data,'حساب الحفريات','fa-hard-hat','excavResult','الحفريات');
+  showStructuralResultDashboard(data,'حساب الحفر','fa-hard-hat','excavResult','الحفر');
 }
 
 // ============================================================
@@ -6373,20 +6380,18 @@ function renderResult(containerId, rows, title, elementKey) {
   if (_heroRow) {
     html += `<div class="qs-res-hero" style="margin-bottom:14px">
       <div class="qs-res-hero-lbl">${_heroRow.label}</div>
-      <div class="qs-res-qty">${_heroRow.value}</div>
-      <span class="qs-res-unit-pill">${_heroRow.unit||'—'}</span>
-      <div class="qs-res-unit-name">${qsUnitName(_heroRow.unit)}</div>
+      ${qsQtyUnitHTML(_heroRow.value,_heroRow.unit)}
     </div>`;
   }
   html += `<table class="result-table">
-      <thead><tr><th>البيان</th><th>القيمة</th><th>الوحدة</th></tr></thead>
+      <thead><tr><th>البيان</th><th>القيمة</th></tr></thead>
       <tbody>`;
   rows.forEach(r => {
     if (r.sep) {
-      html += `<tr class="section-sep"><td colspan="3">${r.label}</td></tr>`;
+      html += `<tr class="section-sep"><td colspan="2">${r.label}</td></tr>`;
     } else {
       const cls = r.cls || '';
-      html += `<tr><td>${r.label}</td><td class="val ${cls}">${r.value}</td><td style="color:var(--muted)">${r.unit||''}</td></tr>`;
+      html += `<tr><td>${r.label}</td><td class="val ${cls}">${r.value}${r.unit?` <span class="qs-res-unit-pill">${r.unit}</span>`:''}</td></tr>`;
     }
   });
   html += `</tbody></table></div>`;
@@ -10143,7 +10148,7 @@ function renderAIBOQ(){
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('all')">📋 كل الكميات</button>
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('rebar')">🔩 حديد التسليح فقط</button>
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('concrete')">🧱 خرسانة فقط</button>
-          <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('excavation')">⛏️ حفريات وردم</button>
+          <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('excavation')">⛏️ حفر وردم</button>
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('finishes')">🎨 إنهاءات فقط</button>
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('electric')">⚡ كهربائي</button>
           <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 10px" onclick="boqQuickPrompt('foundation')">🏗️ الأساسات فقط</button>
@@ -10279,7 +10284,7 @@ function renderAIBOQ(){
             <span>معادلات هندسية مدقّقة وفق الكودات المعتمدة (IQS / ACI / BS)</span>
           </div>
           <div style="display:flex;gap:5px">
-            <button onclick="ocrToggleFormulas()" style="background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.25);color:#e8a020;border-radius:6px;padding:3px 10px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:10px;font-weight:700">
+            <button onclick="ocrToggleFormulas()" style="display:none;background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.25);color:#e8a020;border-radius:6px;padding:3px 10px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:10px;font-weight:700">
               <i class="fas fa-function"></i> عرض الصيغ
             </button>
             <button onclick="boqExportOCRExcel()" style="background:rgba(29,184,122,.12);border:1px solid var(--ok);color:var(--ok);border-radius:6px;padding:3px 10px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:10px;font-weight:700">
@@ -10323,14 +10328,6 @@ function renderAIBOQ(){
         <div class="boq-sv2-body">
           <div class="boq-sv2-lbl">البنود المكتملة</div>
           <div class="boq-sv2-val" id="statConfirmed">0</div>
-          <div class="boq-sv2-sub">بند</div>
-        </div>
-      </div>
-      <div class="boq-sv2" style="--bs-clr:#e03e3e;--bs-bg:rgba(224,62,62,.12)">
-        <div class="boq-sv2-icon"><i class="fas fa-exclamation-triangle"></i></div>
-        <div class="boq-sv2-body">
-          <div class="boq-sv2-lbl">البنود غير المكتملة</div>
-          <div class="boq-sv2-val" id="statReview">0</div>
           <div class="boq-sv2-sub">بند</div>
         </div>
       </div>
@@ -10378,11 +10375,9 @@ function renderAIBOQ(){
               <th style="width:42px">#</th>
               <th style="min-width:100px">البند</th>
               <th>الوصف</th>
-              <th style="width:72px">الوحدة</th>
-              <th style="width:90px">الكمية</th>
+              <th style="width:110px">الكمية</th>
               <th style="width:100px">الحالة</th>
               <th style="width:150px">النسبة</th>
-              <th style="width:110px">الملاحظات</th>
               <th style="width:100px">الإجراءات</th>
             </tr></thead>
             <tbody id="boqTableBody"></tbody>
@@ -10450,7 +10445,7 @@ function boqQuickPrompt(type){
     all:'استخرج جميع الكميات من هذا المخطط وصنّفها حسب التخصص (إنشائي، معماري، كهربائي، ميكانيكي). اذكر البند والوصف والوحدة والكمية ونسبة الثقة لكل بند.',
     rebar:'استخرج كميات حديد التسليح فقط. حدد لكل عنصر: القطر (mm)، الطول، الوزن (طن/كغ)، العنصر الإنشائي (قواعد/أعمدة/جسور/بلاطات).',
     concrete:'استخرج كميات الخرسانة فقط. صنّفها حسب العنصر (أساسات/أعمدة/جسور/بلاطات) مع ذكر المقاومة (C20/C25) والكمية بالمتر المكعب.',
-    excavation:'استخرج كميات الحفريات والردم والتأسيس. اذكر أبعاد الحفر (عرض × طول × عمق) والكمية بالمتر المكعب وطريقة الردم.',
+    excavation:'استخرج كميات الحفر والردم والتأسيس. اذكر أبعاد الحفر (عرض × طول × عمق) والكمية بالمتر المكعب وطريقة الردم.',
     finishes:'استخرج كميات الإنهاءات فقط: بلاط، سيراميك، لياسة، دهان، رخام، ألمنيوم، نوافذ وأبواب. الكمية بالمتر المربع.',
     electric:'استخرج بنود الأعمال الكهربائية: كابلات، مقابس، قواطع، ألواح توزيع، إنارة، أنابيب PVC مع الكميات.',
     foundation:'استخرج كميات الأساسات فقط: حصيرة، قواعد منفردة، قواعد شريطية، خرسانة النظافة، حديد التسليح والكمية لكل نوع.',
@@ -11953,7 +11948,7 @@ async function processAIBOQ(){
     const totalQty=boqItems.reduce((s,i)=>s+(parseFloat(i.quantity)||0),0);
     document.getElementById('statTotal').textContent=boqItems.length;
     document.getElementById('statConfirmed').textContent=confirmed;
-    document.getElementById('statReview').textContent=review;
+    const _sr=document.getElementById('statReview');if(_sr)_sr.textContent=review;
     document.getElementById('statAccuracy').textContent=accuracy+'%';
     const accBar=document.getElementById('statAccuracyBar');
     if(accBar)accBar.style.width=accuracy+'%';
@@ -12166,7 +12161,7 @@ async function processOCREngine() {
       const avgConf   = Math.round(boqItems.reduce((s,x)=>s+(x.confidence||80),0)/boqItems.length);
       document.getElementById('statTotal').textContent     = boqItems.length;
       document.getElementById('statConfirmed').textContent = confirmed;
-      document.getElementById('statReview').textContent    = boqItems.length - confirmed;
+      const _sr2=document.getElementById('statReview');if(_sr2)_sr2.textContent=boqItems.length - confirmed;
       document.getElementById('statAccuracy').textContent  = avgConf + '%';
       const accBar=document.getElementById('statAccuracyBar');
       if(accBar)accBar.style.width=avgConf+'%';
@@ -12381,7 +12376,7 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
   // ─────────────────────────────────────────────
 
   // ── 1. خرسانة (Concrete) ──
-  if (hasWord('خرسان','كونكريت','concrete','c20','c25','c30','c35','بيتون','صب','سكب')) {
+  if (hasWord('خرسان','خرسانة','concrete','c20','c25','c30','c35','بيتون','صب','سكب')) {
     // Detect sub-type
     const isFoundation = hasWord('أساس','أساسات','قاعدة','قواعد','حصيرة','foundation','raft');
     const isColumn     = hasWord('عمود','أعمدة','column');
@@ -12503,10 +12498,10 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
       formula:`L_lap = ${lap.tens}d`, confidence:95, source:`${codeRef} — وصلة الشد` });
   }
 
-  // ── 3. حفريات وردم (Excavation & Backfill) ──
+  // ── 3. حفر وردم (Excavation & Backfill) ──
   if (hasWord('حفر','حفري','excavat','ردم','backfill','تأسيس','تسوية')) {
     const isBackfill = hasWord('ردم','backfill','تسوية');
-    // ══ إصلاح v6-FIXED: تفضيل الأبعاد الأكبر للحفريات ══
+    // ══ إصلاح v6-FIXED: تفضيل الأبعاد الأكبر للحفر ══
     const d3 = findDim3D();
     const _lenDescEx = nums.lengths.slice().sort((a,b)=>b-a);
     const L = labeled.L || (d3||{}).L || _lenDescEx[0] || 1;
@@ -12760,7 +12755,7 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
         else               { name_='كمية إجمالية';         unit_='م³'; }
         items.push({ name:`${name_} — قيمة ${i+1}`, category:'إنشائي', unit:unit_, result:n,
           formula_desc:`القيمة المقروءة من المخطط: ${n} ${unit_}`,
-          formula:'قراءة OCR مباشرة', confidence:65, source:'OCR — يحتاج مراجعة' });
+          formula:'قراءة OCR مباشرة', confidence:65, source:'OCR' });
       });
     }
   }
@@ -12898,7 +12893,7 @@ function ragRetrieveContext(calcItems, code) {
   if (hasExcavation) {
     const exc = kb.excavation;
     const excLines = Object.values(exc).map(v => `  • ${v.desc}`).join('\n');
-    retrieved.push(`📌 ${kb.label} — الحفريات:\n${excLines}`);
+    retrieved.push(`📌 ${kb.label} — الحفر:\n${excLines}`);
   }
   if (hasBrick) {
     const brk = kb.brickwork;
@@ -12948,7 +12943,7 @@ function ragCheckRebarRatios(calcItems, code) {
         const cementNeeded = Math.round(qty * kb.concrete.cement_per_m3.val);
         violations.push({
           icon: '🏗️', type: 'code_check',
-          text: `الكونكريت (${qty} م³): حسب ${kb.label} تحتاج ≈ ${cementNeeded} كغ إسمنت (${Math.ceil(cementNeeded/50)} كيس 50كغ) — ${kb.concrete.cement_per_m3.desc}`
+          text: `الخرسانة (${qty} م³): حسب ${kb.label} تحتاج ≈ ${cementNeeded} كغ إسمنت (${Math.ceil(cementNeeded/50)} كيس 50كغ) — ${kb.concrete.cement_per_m3.desc}`
         });
       }
     }
@@ -13279,12 +13274,11 @@ function ocrRenderResults() {
       const meta      = getItemMeta(c.name);
       const conf      = c.confidence || 80;
       const confCls   = conf >= 90 ? 'high' : conf >= 80 ? 'med' : 'low';
-      const confLabel = conf >= 90 ? 'دقة عالية' : conf >= 80 ? 'دقة جيدة' : 'تحتاج مراجعة';
+      const confLabel = conf >= 90 ? 'دقة عالية' : conf >= 80 ? 'دقة جيدة' : '';
       const catCls    = c.category === 'معماري' ? 'cat-arch' : c.category === 'MEP' ? 'cat-mep' : '';
       const valFmt    = (typeof c.result === 'number')
         ? c.result.toLocaleString('ar-IQ', { maximumFractionDigits:3 })
         : (c.result || '—');
-      const formula   = c.formula_desc || c.formula || '';
       const source    = c.source || '';
       itemNum++;
 
@@ -13309,10 +13303,6 @@ function ocrRenderResults() {
             <span class="eng-card-value">${valFmt}</span>
             <span class="eng-card-unit">${c.unit}</span>
           </div>
-        </div>
-        <div class="eng-card-body">
-          ${formula ? `<div class="eng-formula-label">📐 المعادلة الهندسية المطبّقة</div>
-          <div class="eng-formula-box">${formula}</div>` : ''}
         </div>
         <div class="eng-card-footer">
           <span class="eng-badge eng-badge-cat ${catCls}">${c.category || 'إنشائي'}</span>
@@ -13526,6 +13516,57 @@ function boqFilterItems(){boqCurrentPage=1;boqRenderItems();}
 const BOQ_UNIT_NAMES={'م³':'متر مكعب','م²':'متر مربع','م':'متر','م.ط':'متر طولي','كيس':'كيس','عدد':'عدد','طن':'طن','كغ':'كيلوغرام','قطعة':'قطعة','لتر':'لتر','يوم':'يوم','طابوقة':'طابوقة','سيارة':'سيارة','مم':'ملم','سم':'سم','شوال':'شوال','ساعة':'ساعة','دقيقة':'دقيقة','شاحنة':'شاحنة','قضيب':'قضيب','لوح':'لوح','جالون':'جالون','ألف':'ألف','مم²/م':'ملم²/م','م²/م':'متر مربع/متر','د.ع':'دينار عراقي'};
 function boqUnitName(u){return BOQ_UNIT_NAMES[u]||u||'—';}
 function qsUnitName(u){return boqUnitName(u);}
+
+// ===== CLEAN RESULTS (Model 3) — display-only helpers =====
+// Quantity + unit on ONE line with the Arabic unit name under it.
+// qsQtyUnitHTML: block version (heroes / BOQ cards). qsQtyUnitInline: compact
+// version for table cells. No numbers, units or data are changed here.
+function qsQtyUnitHTML(qty, unit){
+  return '<div class="qs-res-qtyline"><span class="qs-res-qty">'+qty+'</span> <span class="qs-res-unit-sym">'+pcEscape(unit||'—')+'</span></div>'
+    + '<div class="qs-res-unit-name">'+qsUnitName(unit)+'</div>';
+}
+function qsQtyUnitInline(qty, unit){
+  return '<span class="qs-res-qty-sm">'+qty+'</span> <span class="qs-res-unit-pill">'+pcEscape(unit||'—')+'</span>';
+}
+// Strip formula text from a result LABEL (display only): parenthetical
+// formula fragments like "(Vnet × 1.05)", "(V صافي)", "(Vdry × 1/7)".
+// Also normalises the two renamed labels (safety net for saved data).
+function qsCleanResultLabel(s){
+  if(s==null) return '';
+  let t=String(s);
+  t=t.replace(/كونكريت/g,'خرسانة').replace(/حفريات/g,'حفر');
+  // Innermost-first rules, looped so nested parens peel away:
+  // 1) Latin-variable arithmetic with / - + *   2) any (…) with × ÷ =
+  // 3) any (…) starting with V
+  const _rx=[/\s*\([^()]*[A-Za-z][^()]*[\/+*-][^()]*\)/g,
+             /\s*\([^()]*[\/+*-][^()]*[A-Za-z][^()]*\)/g,
+             /\s*\([^()]*[×÷=][^()]*\)/g,
+             /\s*\([Vv][^()]*\)/g];
+  for(let _i=0;_i<5;_i++){
+    const _before=t;
+    for(const _re of _rx) t=t.replace(_re,'');
+    if(t===_before) break;
+  }
+  // Any operator left bare (e.g. the "×" between "(L+2a)" and "(W+2a)")
+  // is a formula remnant too — labels never legitimately contain × ÷ =.
+  t=t.replace(/\s*[×÷=]\s*/g,' ');
+  return t.replace(/\s{2,}/g,' ').trim();
+}
+// Strip formula text from a BOQ item description (display only): drops any
+// segment that is a calculation ("… × … = …") and parenthetical formula
+// notes. Returns '' when nothing readable is left (card hides the desc).
+function boqCleanDesc(item){
+  let d=String((item&&item.description)||'');
+  if(!d) return '';
+  d=d.split(/\n|؛/).map(function(s){
+    if(/[×÷]/.test(s)&&/=/.test(s)) return '';
+    return s;
+  }).join(' ').trim();
+  d=d.replace(/\([^)]*(?:معامل|الحجم الأصلي|الانتفاخ|انتفاش|×|÷)[^)]*\)/g,'').trim();
+  d=qsCleanResultLabel(d);
+  if(!d||d===(item&&item.name)) return '';
+  return d;
+}
 function boqRenderItems(){
   const filtered=boqGetFiltered();
   const total=filtered.length;
@@ -13539,18 +13580,15 @@ function boqRenderItems(){
   if(tb){
     tb.innerHTML=page.map(item=>{
       const conf=item.confidence||80;
-      // Status mapping to new labels
-      const isComplete=item.status==='confirmed';
-      const statusBadge=isComplete
+      // Status: confirmed shows "مؤكد"; review shows NOTHING (user request);
+      // unclear keeps its own "غير محدد" label. No review status anywhere.
+      const statusBadge=item.status==='confirmed'
         ?`<span class="status-complete-v2">مؤكد</span>`
-        :`<span class="status-incomplete-v2">مراجعة</span>`;
+        :item.status==='unclear'
+        ?`<span class="status-incomplete-v2">غير محدد</span>`
+        :'';
       // Progress bar color
       const progColor=conf>=85?'#b45309':conf>=60?'#d97706':'#e03e3e';
-      // Notes
-      let note='—';let noteClass='note-tag';
-      if(item.status==='review'&&conf<70){note='بيانات ناقصة';noteClass='note-tag warn';}
-      else if(item.status==='review'){note='مراجعة مطلوبة';noteClass='note-tag err';}
-      else if(item.status==='unclear'){note='غير محدد';noteClass='note-tag warn';}
       // Item code format
       const itemCode=item.name||`${item.id}-00-${String(item.id).padStart(3,'0')}`;
       const catColor=catColors[item.category]||'var(--acc)';
@@ -13567,18 +13605,12 @@ function boqRenderItems(){
             </div>
             <div>
               <div style="font-weight:700;color:#1c1917;font-size:12px;line-height:1.2">${itemCode}</div>
-              <div style="font-size:9.5px;color:${catColor};margin-top:1px;font-weight:600">${item.category||''}</div>
             </div>
           </div>
         </td>
-        <td style="color:#78716c;font-size:11px;max-width:160px;line-height:1.5">${item.description||item.name||'—'}</td>
+        <td style="color:#78716c;font-size:11px;max-width:160px;line-height:1.5">${boqCleanDesc(item)||'—'}</td>
         <td style="text-align:center">
-          <span style="background:rgba(${catRgb2},.12);border:1px solid rgba(${catRgb2},.2);border-radius:6px;padding:3px 9px;font-weight:700;color:${catColor};font-size:11px">${item.unit||'—'}</span>
-        </td>
-        <td style="text-align:center">
-          <div style="font-size:22px;font-weight:900;color:#b45309;line-height:1;direction:ltr;font-variant-numeric:tabular-nums">${(parseFloat(item.quantity)||0).toLocaleString('ar-IQ',{maximumFractionDigits:2})}</div>
-          <div style="display:inline-block;background:#b45309;color:#fff;font-size:11px;font-weight:800;padding:2px 10px;border-radius:20px;margin-top:4px">${item.unit||'—'}</div>
-          <div style="font-size:10px;color:#a8a29e;margin-top:2px">${boqUnitName(item.unit)}</div>
+          ${qsQtyUnitHTML((parseFloat(item.quantity)||0).toLocaleString('ar-IQ',{maximumFractionDigits:2}),item.unit)}
         </td>
         <td>${statusBadge}</td>
         <td>
@@ -13587,7 +13619,6 @@ function boqRenderItems(){
             <span class="progress-v2-pct" style="color:${progColor}">${conf}%</span>
           </div>
         </td>
-        <td><span class="${noteClass}">${note}</span></td>
         <td>
           <div style="display:flex;align-items:center;gap:5px">
             <button class="action-dots" title="خيارات"><i class="fas fa-ellipsis-v"></i></button>
@@ -13606,7 +13637,7 @@ function boqRenderItems(){
     const catRgbMap={
       'أساسات':'232,160,32','بلاطات':'29,184,122','جسور':'59,130,246','كمرات':'59,130,246',
       'أعمدة':'168,85,247','إسمنت':'20,184,166','هدة خشبية':'217,119,6',
-      'طابوق':'245,101,101','تبليط':'99,102,241','حفريات':'234,179,8',
+      'طابوق':'245,101,101','تبليط':'99,102,241','حفر':'234,179,8','حفريات':'234,179,8',
       'ردم':'16,185,129','لياسة':'244,114,182','دهان':'6,182,212'
     };
     cb.innerHTML=page.map((item,idx)=>{
@@ -13614,72 +13645,23 @@ function boqRenderItems(){
       const icon=catIcons[item.category]||'fa-layer-group';
       const catRgb=catRgbMap[item.category]||'232,160,32';
       const conf=item.confidence||80;
-      const progColor=conf>=85?'#b45309':conf>=60?'#d97706':'#e03e3e';
-      const isOk=item.status==='confirmed';
-      const isWarn=item.status==='review';
-      const statusClass=isOk?'st-ok':isWarn?'st-warn':'st-err';
-      const statusText=isOk?'✓ مؤكد':isWarn?'⚠ مراجعة':'✗ ناقص';
-      const statusIcon=isOk?'fa-check-circle':isWarn?'fa-exclamation-circle':'fa-times-circle';
       const qty=(parseFloat(item.quantity)||0);
       const qtyFmt=qty>=1000
         ?qty.toLocaleString('ar-IQ',{maximumFractionDigits:1})
         :qty.toLocaleString('ar-IQ',{maximumFractionDigits:3});
-      // Note text
-      let noteText='—';
-      if(item.status==='review'&&conf<70)noteText='بيانات ناقصة';
-      else if(item.status==='review')noteText='مراجعة مطلوبة';
-      else if(item.status==='unclear')noteText='غير محدد';
-      return`<div class="boq-item-card" style="--item-color:${catColor};--item-rgb:${catRgb};animation-delay:${idx*0.04}s">
-        <div class="card-top-strip"></div>
-        <!-- رأس البطاقة -->
-        <div class="card-head">
-          <div class="card-head-right">
-            <div class="card-icon-box"><i class="fas ${icon}"></i></div>
-            <div class="card-title-block">
-              <div class="card-item-num"><i class="fas fa-hashtag" style="font-size:8px"></i> ${start+page.indexOf(item)+1} · ${item.category||'عام'}</div>
-              <div class="card-item-name">${item.name||'—'}</div>
-            </div>
+      // Status: confirmed shows "مؤكد"; review shows NOTHING; unclear "غير محدد"
+      const statusPart=item.status==='confirmed'?'مؤكد':item.status==='unclear'?'غير محدد':'';
+      // Description with any formula text stripped; empty when only a formula
+      const cleanDesc=boqCleanDesc(item);
+      return`<div class="boq-item-card qs-clean-row" style="--item-color:${catColor};--item-rgb:${catRgb};animation-delay:${idx*0.04}s">
+        <div class="qs-clean-main">
+          <div class="qs-clean-info">
+            <div class="qs-clean-name"><span class="qs-clean-ico"><i class="fas ${icon}"></i></span><span class="qs-clean-num">${start+page.indexOf(item)+1} · </span>${item.name||'—'}</div>
+            ${cleanDesc?`<div class="qs-clean-desc">${cleanDesc}</div>`:''}
+            <div class="qs-clean-sub">${statusPart?statusPart+' • ':''}دقة البيانات ${conf}%</div>
           </div>
-          <span class="card-status-badge ${statusClass}"><i class="fas ${statusIcon}" style="font-size:9px"></i>${statusText}</span>
-        </div>
-        <!-- الوصف -->
-        <div class="card-desc">${item.description||item.name||'لا يوجد وصف'}</div>
-        <!-- منطقة الكمية -->
-        <div class="card-qty-zone">
-          <div class="card-qty-main boq-qtybox">
-            <div class="card-qty-label">الكمية الإجمالية</div>
-            <div class="boq-qty-num">${qtyFmt}</div>
-            <div class="boq-qty-pill">${item.unit||'—'}</div>
-            <div class="boq-qty-name">${boqUnitName(item.unit)}</div>
-          </div>
-          <div class="card-qty-details">
-            <div class="card-detail-row">
-              <span class="cd-label"><i class="fas fa-ruler-combined" style="font-size:8px;margin-left:3px"></i>الوحدة</span>
-              <span class="cd-value">${item.unit||'—'}</span>
-            </div>
-            <div class="card-detail-row">
-              <span class="cd-label"><i class="fas fa-layer-group" style="font-size:8px;margin-left:3px"></i>النوع</span>
-              <span class="cd-value" style="color:${catColor};font-size:10px">${item.category||'عام'}</span>
-            </div>
-            <div class="card-detail-row">
-              <span class="cd-label"><i class="fas fa-sticky-note" style="font-size:8px;margin-left:3px"></i>ملاحظة</span>
-              <span class="cd-value" style="font-size:10px;color:${isOk?'#b45309':isWarn?'#d97706':'#e03e3e'}">${noteText}</span>
-            </div>
-          </div>
-        </div>
-        <!-- شريط الثقة -->
-        <div class="card-conf-row">
-          <span class="card-conf-label"><i class="fas fa-signal" style="font-size:9px;margin-left:3px"></i>دقة البيانات</span>
-          <div class="card-conf-track"><div class="card-conf-fill" style="width:${conf}%;background:${progColor}"></div></div>
-          <span class="card-conf-pct" style="color:${progColor}">${conf}%</span>
-        </div>
-        <!-- التذييل -->
-        <div class="card-footer">
-          <div class="card-tags">
-            <span class="card-tag card-tag-cat"><i class="fas ${icon}" style="font-size:8px"></i>${item.category||'عام'}</span>
-            ${item.unit?`<span class="card-tag card-tag-code"><i class="fas fa-cube" style="font-size:8px"></i>${item.unit}</span>`:''}
-          </div>
-          <div class="card-actions">
+          <div class="qs-clean-qty">${qsQtyUnitHTML(qtyFmt,item.unit)}</div>
+          <div class="qs-clean-actions">
             <button class="boq-card-action-btn btn-edit" title="تعديل"><i class="fas fa-pencil-alt"></i></button>
             <button class="boq-card-action-btn btn-view" title="عرض" onclick="boqViewItem(${item.id})"><i class="fas fa-eye"></i></button>
           </div>
@@ -13717,17 +13699,18 @@ function boqPageRange(cur,total){
 function boqGoPage(p){boqCurrentPage=p;boqRenderItems();document.getElementById('boqResultsSection')?.scrollIntoView({behavior:'smooth',block:'start'});}
 
 function boqDrawDonut(accuracy,confirmed,review,unclear){
+  // Review items are NOT shown anywhere in outputs (user request): the
+  // donut shows confirmed / missing / unknown only, renormalised.
   const svg=document.getElementById('boqDonut');if(!svg)return;
   const cx=60,cy=60,r=42,stroke=15;
   const missing=Math.max(0,unclear);
   const unknown=Math.max(0,boqItems.length-confirmed-review-unclear);
   const data=[
     {val:confirmed, color:'#b45309', label:'مكتمل'},
-    {val:review,    color:'#d97706', label:'غير مكتمل'},
     {val:missing,   color:'#92400e', label:'مفقود'},
     {val:unknown,   color:'#a8a29e', label:'غير محدد'}
   ].filter(d=>d.val>0);
-  const totalItems=boqItems.length||1;
+  const totalItems=data.reduce((a,d)=>a+d.val,0)||1;
   const circ=2*Math.PI*r;
   let offset=0;
   let paths='';
@@ -13756,13 +13739,16 @@ function boqDrawDonut(accuracy,confirmed,review,unclear){
 }
 
 function boqRenderNotes(aiNotes,confirmed,review,total,accuracy){
-  // AI notes are now shown as alert banner only
-  const notes=aiNotes.length>0?aiNotes:[
-    {type:'ok',text:`تم التأكد من ${confirmed} بند بنجاح`},
-    {type:'warn',text:`${review} بند تحتاج مراجعة`}
+  // AI notes are now shown as alert banner only.
+  // Review-status notes are never shown (user request); the missing-data
+  // note ("بيانات مفقودة...") is kept.
+  const _isReviewNote=function(t){return /مراجعة مطلوبة|تحتاج مراجعة|بند تحتاج/.test(String(t||''));};
+  const notes=(aiNotes||[]).filter(function(n){return !_isReviewNote(n.text);});
+  const shown=notes.length>0?notes:[
+    {type:'ok',text:`تم التأكد من ${confirmed} بند بنجاح`}
   ];
   const el=document.getElementById('boqAINotes');
-  if(el)el.innerHTML=notes.map(n=>`<div class="boq-ai-note ${n.type}">${n.text}</div>`).join('');
+  if(el)el.innerHTML=shown.map(n=>`<div class="boq-ai-note ${n.type}">${n.text}</div>`).join('');
 }
 
 function boqRefreshNotes(){showToast('جاري إعادة حساب الملاحظات...','info');}
@@ -14146,7 +14132,7 @@ function sendChat(preset){
     'دهان':'دهان بلاستيك = 12-15م²/جالون. طبقتان مطلوبتان. بادئ للجدران الجديدة.',
     'لياسة':'المونة 1:4 (أسمنت:رمل). السماكة 1.5-2سم. الاستهلاك: 300كغ أسمنت/م³ مونة.',
     'حفر':'حجم الحفر = ط×ع×ع + 30% زيادة للدعم الجانبي. التربة الناعمة تحتاج ميلان 1:1.',
-    'كونكريت':'المكونات: أسمنت + رمل + حصى + ماء. نسبة الماء/أسمنت: 0.4-0.6 حسب الاستخدام.',
+    'خرسانة':'المكونات: أسمنت + رمل + حصى + ماء. نسبة الماء/أسمنت: 0.4-0.6 حسب الاستخدام.',
   };
   const key=Object.keys(KB).find(k=>msg.includes(k));
   const resp=key?KB[key]:`بخصوص: "${msg}"\n\nيمكنني مساعدتك في:\n• حسابات الخرسانة والحديد والطابوق\n• أسئلة المواصفات (IQ/ACI/BS)\n• تقدير الكميات والهدر\n• أبعاد العناصر الإنشائية\n\nأو استخدم الأدوات في القائمة الجانبية للحساب المباشر.`;
@@ -16164,12 +16150,12 @@ function calcEngineeringResults(){
   <!-- KPIs -->
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
     <div style="background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.2);border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:26px;font-weight:900;color:var(--acc)">${totConc.toFixed(2)}</div>
-      <div style="font-size:10px;color:var(--tm)">إجمالي الخرسانة (م³)</div>
+      <div style="font-size:26px;font-weight:900;color:var(--acc)">${totConc.toFixed(2)} <span style="font-size:15px">م³</span></div>
+      <div style="font-size:10px;color:var(--tm)">إجمالي الخرسانة</div>
     </div>
     <div style="background:rgba(29,184,122,.1);border:1px solid rgba(29,184,122,.2);border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:26px;font-weight:900;color:var(--ok)">${totForm.toFixed(2)}</div>
-      <div style="font-size:10px;color:var(--tm)">إجمالي الشدة (م²)</div>
+      <div style="font-size:26px;font-weight:900;color:var(--ok)">${totForm.toFixed(2)} <span style="font-size:15px">م²</span></div>
+      <div style="font-size:10px;color:var(--tm)">إجمالي الشدة</div>
     </div>
     <div style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:14px;text-align:center">
       <div style="font-size:26px;font-weight:900;color:#60a5fa">${paExtractedElements.length}</div>
@@ -16181,30 +16167,20 @@ function calcEngineeringResults(){
   <div style="overflow-x:auto;margin-bottom:14px">
   <table style="font-size:12px">
     <thead><tr>
-      <th>#</th><th>البند</th><th>المعادلة الهندسية</th><th>الكمية</th><th>الوحدة</th>
+      <th>#</th><th>البند</th><th>الكمية</th>
     </tr></thead>
     <tbody>
       ${results.map((r,i)=>`<tr style="${r.warn?'background:rgba(217,119,6,.06)':''}">
         <td style="color:var(--tm)">${i+1}</td>
         <td style="font-weight:700;color:${r.warn?'var(--warn)':'var(--tx)'}">${r.item}</td>
-        <td style="font-family:monospace;font-size:10px;color:#60a5fa;direction:ltr;text-align:left">${r.formula}</td>
-        <td style="font-weight:900;color:${r.warn?'var(--warn)':'var(--ok)'};font-size:13px">${r.value}</td>
-        <td style="color:var(--tm)">${r.unit}</td>
+        <td style="font-weight:900;color:${r.warn?'var(--warn)':'var(--ok)'};font-size:13px">${r.value} <span style="font-size:11px;color:var(--tm)">${r.unit}</span></td>
       </tr>`).join('')}
       <tr style="background:rgba(232,160,32,.1)">
-        <td colspan="3" style="font-weight:900;color:var(--acl)">الإجمالي — الخرسانة</td>
-        <td style="font-weight:900;color:var(--acc);font-size:15px">${totConc.toFixed(3)}</td>
-        <td style="color:var(--tm)">م³</td>
+        <td colspan="2" style="font-weight:900;color:var(--acl)">الإجمالي — الخرسانة</td>
+        <td style="font-weight:900;color:var(--acc);font-size:15px">${totConc.toFixed(3)} <span style="font-size:11px">م³</span></td>
       </tr>
     </tbody>
   </table>
-  </div>
-
-  <!-- Note on formulas -->
-  <div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);border-radius:8px;padding:10px;font-size:11px;color:var(--tm);margin-bottom:10px">
-    <i class="fas fa-info-circle" style="color:#60a5fa"></i>
-    <strong style="color:#60a5fa"> المعادلات المستخدمة:</strong>
-    عمود: V=N×L×W×H | جسر: V=N×L×b×d | بلاطة: V=N×L×W×t | قاعدة: V=N×L×W×H + حفر بانتفاش ×${bulkFactor} (${code})
   </div>
 
   <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -16212,7 +16188,7 @@ function calcEngineeringResults(){
   </div>`;
 
   document.getElementById('paStep3Wrap').style.display='block';
-  showToast('✅ الحساب اكتمل بالمعادلات الهندسية','success');
+  showToast('✅ الحساب اكتمل','success');
 }
 
 function exportPAResults(){
@@ -16319,7 +16295,7 @@ function _mdToHtml(txt){
 function exportPlanAnalysis(){ exportPAResults(); }
 function printPlanAnalysis(){
   if(!paCalcResults.length){showToast('لا توجد نتائج للطباعة','error');return;}
-  const rows=paCalcResults.map(r=>`<tr><td>${r.item}</td><td dir="ltr">${r.formula}</td><td>${r.value}</td><td>${r.unit}</td></tr>`).join('');
+  const rows=paCalcResults.map(r=>`<tr><td>${r.item}</td><td>${r.value} ${r.unit}</td></tr>`).join('');
   const w=window.open('','_blank');
   w.document.write(`<html><head><meta charset="UTF-8"><title>تقرير كميات المخطط</title>
   <style>body{font-family:Arial,sans-serif;direction:rtl;padding:30px;line-height:1.8}
@@ -16327,7 +16303,7 @@ function printPlanAnalysis(){
   th{background:#f5bc45;color:#000}h1{color:#e8a020}</style></head>
   <body><h1>تقرير كميات المخطط — المحرك الهندسي</h1>
   <p>التاريخ: ${new Date().toLocaleDateString('ar-IQ')} | الكود: ${document.getElementById('paCode')?.value||'IQ'}</p>
-  <table><thead><tr><th>البند</th><th>المعادلة</th><th>الكمية</th><th>الوحدة</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><thead><tr><th>البند</th><th>الكمية</th></tr></thead><tbody>${rows}</tbody></table>
   <p style="margin-top:20px;font-size:11px;color:#666">الحسابات بمعادلات هندسية ثابتة. مراجعة AI للتحقق فقط.</p>
   </body></html>`);
   w.print();
@@ -16748,18 +16724,17 @@ function renderFinalResults() {
       <div style="text-align:center;padding:40px;color:var(--tm)">
         <i class="fas fa-inbox" style="font-size:40px;margin-bottom:12px;display:block;opacity:.4"></i>
         <p>لا توجد حسابات محفوظة بعد</p>
-        <p style="font-size:11px;margin-top:8px">ابدأ بإجراء حسابات في أقسام: الكونكريت، الحفريات، الطابوق...</p>
+        <p style="font-size:11px;margin-top:8px">ابدأ بإجراء حسابات في أقسام: الخرسانة، الحفر، الطابوق...</p>
       </div>` : `
       <div style="overflow-x:auto">
       <table class="qs-res-table" style="font-size:12px">
-        <thead><tr><th>#</th><th>القسم</th><th>العنصر</th><th>القيمة</th><th>الوحدة</th><th>التاريخ</th></tr></thead>
+        <thead><tr><th>#</th><th>القسم</th><th>العنصر</th><th>القيمة</th><th>التاريخ</th></tr></thead>
         <tbody>
           ${calcSummary.map((r, i) => `<tr>
             <td>${i + 1}</td>
-            <td><span class="badge badge-new" style="background:rgba(232,160,32,.2);color:var(--acl)">${r.section}</span></td>
-            <td style="font-weight:600">${r.label}</td>
-            <td><span class="qs-res-qty-sm">${r.value}</span></td>
-            <td><span class="qs-res-unit-pill">${r.unit}</span></td>
+            <td><span class="badge badge-new" style="background:rgba(232,160,32,.2);color:var(--acl)">${qsCleanResultLabel(r.section)}</span></td>
+            <td style="font-weight:600">${qsCleanResultLabel(r.label)}</td>
+            <td>${qsQtyUnitInline(r.value, r.unit)}</td>
             <td style="font-size:10px;color:var(--tm)">${r.date || '—'}</td>
           </tr>`).join('')}
         </tbody>
@@ -16785,13 +16760,12 @@ function renderFinalResults() {
         </div>
         <div style="font-size:11px;color:var(--tm);margin-bottom:8px">${res.summary || ''}</div>
         <table class="qs-res-table" style="font-size:11px">
-          <thead><tr><th>الفئة</th><th>العنصر</th><th>القيمة</th><th>الوحدة</th><th>ملاحظات</th></tr></thead>
+          <thead><tr><th>الفئة</th><th>العنصر</th><th>القيمة</th><th>ملاحظات</th></tr></thead>
           <tbody>
             ${(res.rows || []).map(row => `<tr>
               <td><span class="badge badge-new" style="background:rgba(59,130,246,.15);color:#60a5fa">${row.category}</span></td>
               <td style="font-weight:600">${row.item}</td>
-              <td><span class="qs-res-qty-sm">${row.value}</span></td>
-              <td><span class="qs-res-unit-pill">${row.unit}</span></td>
+              <td>${qsQtyUnitInline(row.value, row.unit)}</td>
               <td style="font-size:10px;color:var(--tm)">${row.notes || ''}</td>
             </tr>`).join('')}
           </tbody>
@@ -18721,8 +18695,8 @@ function calcDoConvert(){
   if(br){
     br.style.display='block';
     document.getElementById('calcBR-from').textContent=`${val} ${fu}`;
-    document.getElementById('calcBR-to').textContent=parseFloat(result.toPrecision(6));
-    document.getElementById('calcBR-unit').textContent=tu;
+    document.getElementById('calcBR-to').innerHTML=parseFloat(result.toPrecision(6))+' <span class="qs-res-unit-sym">'+tu+'</span>';
+    document.getElementById('calcBR-unit').textContent=qsUnitName(tu);
   }
 }
 
@@ -19824,21 +19798,21 @@ function renderWarehouseInventory(){
       <h4 style="margin:0">رصيد المواد الحالي (${items.length})</h4>
       <button class="btn btn-ghost btn-sm" onclick="whExportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
     </div>
-    <table class="result-table qs-res-table"><thead><tr><th>المادة</th><th>الوحدة</th><th>الرصيد</th><th>الحالة</th><th></th></tr></thead><tbody>
+    <table class="result-table qs-res-table"><thead><tr><th>المادة</th><th>الرصيد</th><th>الحالة</th><th></th></tr></thead><tbody>
       ${items.length? items.map(it=>{
         const bal = whBalance(it.id);
         const low = it.min && bal <= +it.min;
-        return `<tr><td>${it.name}</td><td><span class="qs-res-unit-pill">${it.unit}</span></td><td><span class="qs-res-qty-sm">${bal}</span></td>
+        return `<tr><td>${it.name}</td><td><span class="qs-res-qty-sm">${bal}</span> <span class="qs-res-unit-pill">${it.unit}</span></td>
           <td>${low?'<span style="color:var(--err)"><i class="fas fa-exclamation-triangle"></i> منخفض</span>':'<span style="color:var(--ok)">طبيعي</span>'}</td>
           <td><button class="btn btn-ghost btn-sm" onclick="whDeleteItem('${it.id}')"><i class="fas fa-trash"></i></button></td></tr>`;
-      }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--tm)">لا توجد مواد مسجلة</td></tr>'}
+      }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--tm)">لا توجد مواد مسجلة</td></tr>'}
     </tbody></table>
 
     <h4 style="margin-top:18px">آخر الحركات</h4>
     <table class="result-table qs-res-table"><thead><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>
       ${tx.length? tx.map(t=>{
         const it = items.find(i=>i.id===t.itemId);
-        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td class="qs-res-qty-sm">${qsRound2(t.qty)}</td><td>${t.note||'—'}</td></tr>`;
+        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td class="qs-res-qty-sm">${qsRound2(t.qty)}${it&&it.unit?' '+it.unit:''}</td><td>${t.note||'—'}</td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--tm)">لا توجد حركات بعد</td></tr>'}
     </tbody></table>
   </div>`;
@@ -20175,8 +20149,7 @@ function qsCostRenderRows(lines){
     return '<tr>' +
       '<td>' + (i + 1) + '</td>' +
       '<td style="font-weight:600">' + pcEscape(r.item) + (r.price <= 0 ? ' <span style="color:var(--err);font-size:10px">— بدون سعر</span>' : '') + '</td>' +
-      '<td><input type="number" min="0" step="any" value="' + r.qty + '" style="width:90px" onchange="qsCostSetQty(\'' + r.id + '\', this.value)"></td>' +
-      '<td><span class="qs-res-unit-pill">' + pcEscape(r.unit) + '</span></td>' +
+      '<td><input type="number" min="0" step="any" value="' + r.qty + '" style="width:90px" onchange="qsCostSetQty(\'' + r.id + '\', this.value)"> <span class="qs-res-unit-pill">' + pcEscape(r.unit) + '</span></td>' +
       '<td><input type="number" min="0" step="any" value="' + r.price + '" style="width:110px" onchange="qsCostSetPrice(\'' + r.id + '\', this.value)"></td>' +
       '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.total.toLocaleString('ar-IQ') + '</td>' +
       '<td><button class="btn btn-ghost btn-sm" onclick="qsCostDeleteLine(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
@@ -20189,7 +20162,7 @@ function qsCostRefresh(){
   const body = document.getElementById('qsCostBody');
   if (body) body.innerHTML = qsCostRenderRows(lines);
   const g = document.getElementById('qsCostGrand');
-  if (g) g.textContent = t.grandTotal.toLocaleString('ar-IQ') + ' د.ع';
+  if (g) g.innerHTML = t.grandTotal.toLocaleString('ar-IQ') + ' <span class="qs-res-unit-sym">د.ع</span>';
   const c = document.getElementById('qsCostCount');
   if (c) c.textContent = t.count;
 }
@@ -20272,12 +20245,11 @@ function renderCostEstimate(){
     </div>
     <div class="qs-res-hero">
       <div class="qs-res-hero-lbl">المجموع الكلي</div>
-      <div class="qs-res-qty" id="qsCostGrand">${t.grandTotal.toLocaleString('ar-IQ')} د.ع</div>
-      <span class="qs-res-unit-pill">د.ع</span>
+      <div class="qs-res-qty" id="qsCostGrand">${t.grandTotal.toLocaleString('ar-IQ')} <span class="qs-res-unit-sym">د.ع</span></div>
       <div class="qs-res-unit-name">دينار عراقي</div>
     </div>
     <div style="overflow-x:auto">
-    <table class="result-table qs-res-table"><thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة (د.ع)</th><th>المجموع (د.ع)</th><th></th></tr></thead>
+    <table class="result-table qs-res-table"><thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>سعر الوحدة (د.ع)</th><th>المجموع (د.ع)</th><th></th></tr></thead>
     <tbody id="qsCostBody">${qsCostRenderRows(lines)}</tbody></table>
     </div>
     <div style="font-size:11px;color:var(--tm);margin-top:10px;line-height:1.8">تُحفظ البنود على هذا الجهاز فقط. عدّل الكمية أو سعر الوحدة مباشرة من الجدول. الاستيراد يطابق بنود النواتج مع مواد الأسعار تلقائياً (أسمنت، رمل، حصى، حديد، طابوق...) ويحوّل الوحدات عند الحاجة (كغ ← طن).</div>
@@ -20324,8 +20296,8 @@ function qsBbsRenderRows(lines){
       '<td>⌀' + r.diam + '</td>' +
       '<td>' + r.len + '</td>' +
       '<td>' + r.qty + '</td>' +
-      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.totalLen.toLocaleString('ar-IQ') + '</td>' +
-      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.weightKg.toLocaleString('ar-IQ') + '</td>' +
+      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.totalLen.toLocaleString('ar-IQ') + ' م</td>' +
+      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.weightKg.toLocaleString('ar-IQ') + ' كغ</td>' +
       '<td><button class="btn btn-ghost btn-sm" onclick="qsBbsDelete(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
     '</tr>';
   }).join('');
@@ -20343,8 +20315,8 @@ function qsBbsRenderTotals(lines){
     + '<div class="qs-res-hero" style="margin-top:14px">'
     + '<div class="qs-res-hero-lbl">الإجمالي</div>'
     + '<div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap">'
-    + '<div><div class="qs-res-qty">' + t.totalLen.toLocaleString('ar-IQ') + '</div><span class="qs-res-unit-pill">م</span><div class="qs-res-unit-name">متر — الطول الكلي</div></div>'
-    + '<div><div class="qs-res-qty">' + t.totalWeight.toLocaleString('ar-IQ') + '</div><span class="qs-res-unit-pill">كغ</span><div class="qs-res-unit-name">كيلوغرام — الوزن الكلي (' + (t.totalWeight / 1000).toFixed(3) + ' طن)</div></div>'
+    + '<div><div class="qs-res-qtyline"><span class="qs-res-qty">' + t.totalLen.toLocaleString('ar-IQ') + '</span> <span class="qs-res-unit-sym">م</span></div><div class="qs-res-unit-name">متر — الطول الكلي</div></div>'
+    + '<div><div class="qs-res-qtyline"><span class="qs-res-qty">' + t.totalWeight.toLocaleString('ar-IQ') + '</span> <span class="qs-res-unit-sym">كغ</span></div><div class="qs-res-unit-name">كيلوغرام — الوزن الكلي (' + (t.totalWeight / 1000).toFixed(3) + ' طن)</div></div>'
     + '</div></div>';
 }
 function qsBbsRefresh(){
@@ -20886,8 +20858,8 @@ img,iframe,svg{max-width:100%}
   /* فهرس أدوات للبحث */
   const TOOL_INDEX=[
     {id:'projectcontrol',label:'إدارة المشاريع والكلفة',icon:'fa-briefcase',desc:'مشاريع مستقلة، جدول كميات، إنجاز، مصروفات، دفعات وأوامر تغيير مع تقارير ونسخ احتياطية.'},
-    {id:'concrete',label:'الكونكريت — حساب الكميات',icon:'fa-cube',desc:'تحسب كمية الخرسانة (م³) لأي عنصر إنشائي — بلاطة، جسر، عمود، قاعدة، جدار أو درج — حسب أبعاده وشكله الهندسي، وتعطيك نسبة الخلط والغطاء الخرساني الموصى بهما حسب الكود المختار.'},
-    {id:'excavation',label:'الحفريات',icon:'fa-hard-hat',desc:'تحسب حجم الحفر الترابي (م³) لأساسات المبنى حسب الأبعاد والعمق، وتحدد كمية الردم والنقل اللازمة.'},
+    {id:'concrete',label:'الخرسانة — حساب الكميات',icon:'fa-cube',desc:'تحسب كمية الخرسانة (م³) لأي عنصر إنشائي — بلاطة، جسر، عمود، قاعدة، جدار أو درج — حسب أبعاده وشكله الهندسي، وتعطيك نسبة الخلط والغطاء الخرساني الموصى بهما حسب الكود المختار.'},
+    {id:'excavation',label:'الحفر',icon:'fa-hard-hat',desc:'تحسب حجم الحفر الترابي (م³) لأساسات المبنى حسب الأبعاد والعمق، وتحدد كمية الردم والنقل اللازمة.'},
     {id:'brickwork',label:'الطابوق / البلوك',icon:'fa-th-large',desc:'تحسب عدد الطابوق أو البلوك اللازم لبناء الجدران حسب مساحتها ونوع البناء وسمك المونة، مع خصم فتحات الأبواب والشبابيك.'},
     {id:'rebar',label:'الحديد (جميع العناصر)',icon:'fa-cogs',desc:'تحسب أوزان وأطوال حديد التسليح لجميع العناصر الإنشائية (بلاطات، جسور، أعمدة، قواعد) دفعة واحدة، وتعطيك الوزن الإجمالي بالطن.'},
     {id:'rebarPro',label:'الحديد الاحترافي + AI',icon:'fa-drafting-compass',desc:'نسخة احترافية لحساب الحديد تدعم جدول تفصيل القضبان (BBS) والرسم التخطيطي للعنصر، مع مساعدة الذكاء الاصطناعي لمراجعة النتائج حسب الكود.'},
@@ -21080,7 +21052,7 @@ img,iframe,svg{max-width:100%}
     /* الحسابات الإنشائية — وصول مباشر من الرئيسية دون فتح درج الأدوات */
     h+='<div class="qsh-sec"><i class="fas fa-hard-hat gold"></i>الحسابات الإنشائية</div>';
     h+='<div class="qsh-recent">';
-    [['concrete','fa-calculator','#3b82f6','الكونكريت'],['rebar','fa-cogs','#8b5cf6','الحديد (جميع العناصر)'],['costestimate','fa-coins','#22c55e','الكلفة التقديرية'],['bbs','fa-scissors','#f59e0b','جدول قطع الحديد'],['autotable','fa-drafting-compass','#22c55e','محوّل DXF إلى جداول'],['excavation','fa-hard-hat','#f59e0b','الحفريات'],['brickwork','fa-th-large','#ef4444','الطابوق / البلوك'],['formwork','fa-warehouse','#14b8a6','الشدات الخشبية'],['plastering','fa-border-all','#60a5fa','اللياسة'],['planmeasure','fa-ruler-combined','#f0a500','قراءة أطوال']].forEach(function(t){
+    [['concrete','fa-calculator','#3b82f6','الخرسانة'],['rebar','fa-cogs','#8b5cf6','الحديد (جميع العناصر)'],['costestimate','fa-coins','#22c55e','الكلفة التقديرية'],['bbs','fa-scissors','#f59e0b','جدول قطع الحديد'],['autotable','fa-drafting-compass','#22c55e','محوّل DXF إلى جداول'],['excavation','fa-hard-hat','#f59e0b','الحفر'],['brickwork','fa-th-large','#ef4444','الطابوق / البلوك'],['formwork','fa-warehouse','#14b8a6','الشدات الخشبية'],['plastering','fa-border-all','#60a5fa','اللياسة'],['planmeasure','fa-ruler-combined','#f0a500','قراءة أطوال']].forEach(function(t){
       h+='<div class="qsh-rec" style="--cc:'+t[2]+';--ccbg:'+hexA(t[2],.14)+'" onclick="qsRailNav(\''+t[0]+'\')">'
         +'<div class="qsh-rec-ic"><i class="fas '+t[1]+'"></i></div>'
         +'<div><h5>'+t[3]+'</h5><p>حساب مباشر</p></div></div>';
@@ -21435,6 +21407,39 @@ div.result-box .result-table .section-sep td,div.result-box .result-table .secti
 #calcBigResult #calcBR-to{font-size:44px!important;font-weight:900!important;color:#b45309!important}
 #calcBigResult #calcBR-unit{color:#78716c!important}
 #calcBigResult #calcBR-from{color:#78716c!important}
+/* ===== QS RESULTS — CLEAN LIST (Model 3, chosen by user) ===== */
+/* Outputs show the RESULT only: no formulas, no review status, no separate
+   unit/type/note boxes — the unit sits directly with the quantity.
+   Gold premium palette kept from v25.26. Presentation only. */
+.qs-res-qtyline{display:flex;align-items:baseline;justify-content:center;gap:8px;direction:ltr}
+.qs-res-qtyline .qs-res-qty{font-size:44px}
+.qs-res-unit-sym{font-size:22px;font-weight:800;color:#b45309;white-space:nowrap}
+.qs-res-hero .qs-res-unit-sym{color:#fff}
+#calcBigResult .qs-res-unit-sym{font-size:20px}
+/* BOQ table: compact qty+unit */
+#boqResultsSection .boq-table .qs-res-qty{font-size:22px}
+#boqResultsSection .boq-table .qs-res-unit-sym{font-size:14px}
+#boqResultsSection .boq-table .qs-res-unit-name{margin-top:2px}
+/* BOQ cards become Model 3 list rows: name right, big qty left, one sub-line */
+#boqResultsSection .boq-card-grid{display:block}
+#boqResultsSection .boq-item-card.qs-clean-row{padding:14px 16px;margin-bottom:10px}
+.qs-clean-main{display:flex;align-items:center;gap:14px}
+.qs-clean-info{flex:1;min-width:0;text-align:right}
+.qs-clean-name{font-size:15px;font-weight:800;color:#1c1917;line-height:1.4}
+.qs-clean-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.25);color:#b45309;font-size:13px;margin-left:8px;vertical-align:-8px}
+.qs-clean-num{font-size:11px;color:#a8a29e;font-weight:700}
+.qs-clean-desc{font-size:11px;color:#78716c;margin-top:3px;line-height:1.6}
+.qs-clean-sub{font-size:11px;color:#a8a29e;margin-top:4px}
+.qs-clean-qty{flex-shrink:0;text-align:left}
+.qs-clean-qty .qs-res-qty{font-size:30px}
+.qs-clean-qty .qs-res-unit-sym{font-size:16px}
+.qs-clean-qty .qs-res-unit-name{text-align:left}
+.qs-clean-actions{display:flex;gap:6px;flex-shrink:0}
+@media(max-width:560px){
+  .qs-clean-main{flex-wrap:wrap}
+  .qs-clean-qty{margin-right:auto}
+}
+/* ===== END QS RESULTS CLEAN LIST (Model 3) ===== */
 /* ===== END QS RESULTS GOLD DESIGN ===== */
 </style>
 
@@ -21499,8 +21504,8 @@ body.qs-rail-on .content>.card,body.qs-rail-on .content>div:not(.qsx-topbar):not
     'profile':['حسابي','fa-user'],
     'pro':['النسخة الاحترافية','fa-crown'],
     'mycert':['شهادتي','fa-certificate'],
-    'concrete':['حساب الكميات — الكونكريت','fa-calculator'],
-    'excavation':['الحفريات','fa-hard-hat'],
+    'concrete':['حساب الكميات — الخرسانة','fa-calculator'],
+    'excavation':['الحفر','fa-hard-hat'],
     'brickwork':['الطابوق / البلوك','fa-th-large'],
     'rebar':['الحديد — جميع العناصر','fa-cogs'],
     'rebarPro':['الحديد الاحترافي + AI','fa-drafting-compass'],
