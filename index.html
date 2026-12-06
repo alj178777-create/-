@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.24 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.25 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.24) ▼
-const QS_APP_VERSION = '25.24';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.25) ▼
+const QS_APP_VERSION = '25.25';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -9482,6 +9482,7 @@ let boqPdfPages=[];       // [{img:base64, text:'...'}] لكل صفحة PDF
 let boqDxfDigest='';      // ملخص هندسي دقيق مستخرج من DXF
 let boqDwgText='';        // نص مستخرج من DWG (احتياطي)
 let boqItems=[];let boqCurrentPage=1;let boqPageSize=10;
+let boqLastExtractAt=0; // وقت اكتمال آخر استخراج BOQ (ms) — لعرض «آخر تحديث» الحقيقي بدل قيمة عشوائية
 let boqFilterCat='all';let boqFilterStatus='all';let boqViewMode='table';
 
 function renderAIBOQ(){
@@ -11577,11 +11578,11 @@ function boqParseDXFGeometry(content){
   if(unitKnown){
     digest+=`وحدة الرسم: ${unitName} — حُوّلت جميع القيم إلى الأمتار (دقة عالية).\n`;
   }else{
-    digest+=`⚠️ وحدة الرسم غير محددة في الملف. القيم أدناه بوحدات الرسم الأصلية (كما هي).\n`;
-    digest+=`إذا كان مقياس الرسم معروفاً (مثلاً 1 وحدة = 1 مم أو 1 سم)، اطلب من المستخدم تأكيد المقياس قبل اعتماد الكميات النهائية.\n`;
+    digest+=`⚠️ وحدة الرسم غير محددة في الملف — اعتُمد المتر كوحدة افتراضية للحساب، فالقيم أدناه بالأمتار.\n`;
+    digest+=`إذا كان مقياس الرسم مختلفاً (مثلاً 1 وحدة = 1 مم أو 1 سم)، أخبر المستخدم أن الكميات مبنية على افتراض المتر.\n`;
   }
-  digest+=`الإجماليات: عناصر خطية=${lines.length+polylines.length} | إجمالي الأطوال=${totalLen.toFixed(2)} ${unitKnown?'م':'وحدة'}`;
-  if(totalArea>0)digest+=` | إجمالي المساحات (مضلعات مغلقة)=${totalArea.toFixed(2)} ${unitKnown?'م²':'وحدة²'}`;
+  digest+=`الإجماليات: عناصر خطية=${lines.length+polylines.length} | إجمالي الأطوال=${totalLen.toFixed(2)} م`;
+  if(totalArea>0)digest+=` | إجمالي المساحات (مضلعات مغلقة)=${totalArea.toFixed(2)} م²`;
   digest+=`\nالتفصيل: خطوط=${lines.length} | بوليلاين=${polylines.length} | دوائر/أقواس=${circles.length} | نصوص=${texts.length} | طبقات=${layerSet.size}\n\n`;
 
   digest+=`── الأطوال والمساحات حسب الطبقة (Layer) ──\n`;
@@ -11617,6 +11618,18 @@ function boqParseDXFGeometry(content){
    Pass 1 (vision): understand image & user request → free text
    Pass 2 (text):   convert free text → strict JSON for dashboard
    ───────────────────────────────────────────── */
+/* ── بنود الكمية صفر ليست بنود BOQ: تُحذف وتُذكر كبيانات مفقودة في الملاحظات ── */
+function boqDropZeroItems(parsed){
+  const all=parsed.items||[];
+  const dropped=all.filter(i=>{const q=parseFloat(i.quantity);return !(isFinite(q)&&q>0);});
+  if(dropped.length){
+    parsed.ai_notes=parsed.ai_notes||[];
+    parsed.ai_notes.unshift({type:'warn',text:'بيانات مفقودة من المخطط: '+dropped.map(i=>i.name||'بند').join('، ')+' — أُضيفت كملاحظة بدل بند بكمية صفر'});
+  }
+  parsed.items=all.filter(i=>{const q=parseFloat(i.quantity);return isFinite(q)&&q>0;});
+  return dropped;
+}
+
 async function processAIBOQ(){
   const hasSource = boqBase64 || (boqSourceKind==='pdf'&&boqPdfPages.length) || (boqSourceKind==='dxf'&&boqDxfDigest) || (boqSourceKind==='dwg'&&boqDwgText);
   if(!hasSource){showToast('الرجاء رفع ملف أولاً (صورة / PDF / DXF)','error');return;}
@@ -11648,6 +11661,7 @@ async function processAIBOQ(){
 ٣. اذكر عدد العناصر المتكررة (كم عمود؟ كم كمرة؟...)
 ٤. لحديد التسليح: القطر (φ؟مم) + التباعد + عدد القضبان
 ٥. درجة الخرسانة إن ذُكرت (C20/C25/C30...)
+٦. الأعمدة بند مستقل دائماً: عُدّ الأعمدة الظاهرة في المخطط (حتى لو كانت مربعات صغيرة في الزوايا) واذكر عددها ومقطع كل عمود (مثلاً 0.40×0.40 م) وارتفاعه إن ظهر — واقرأ الملاحظات والجدول أسفل المخطط فقد يذكران عدد الأعمدة ومقاطعها صراحةً — ولا تسقط أي عمود ظاهر في الرسم أبداً
 
 قواعد الحساب (${codeName}):
 • وزن الحديد: W(كغ/م) = d²/162 — d بالمليمتر
@@ -11750,7 +11764,7 @@ async function processAIBOQ(){
       "category": "<إنشائي|معماري|كهربائي|ميكانيكي>",
       "name": "<اسم البند>",
       "description": "<الحساب التفصيلي: مثال: 4 أعمدة × 0.4×0.4×3م = 1.92م³>",
-      "unit": "<م|م²|م³|طن|كغ|قطعة|م.ط|كيس|لتر|عبوة>",
+      "unit": "<م|م²|م³|طن|كغ|قطعة|عدد|م.ط|كيس|لتر|عبوة>",
       "quantity": <رقم دقيق>,
       "confidence": <0-100>,
       "status": "<confirmed|review|unclear>"
@@ -11766,6 +11780,7 @@ async function processAIBOQ(){
 - status=confirmed إذا confidence>=85، review إذا 60-84، unclear إذا <60
 - لكل بند: اذكر الحساب الكامل في description (الأرقام × الوحدات = النتيجة)
 - أضف بنوداً مشتقة تلقائياً: شدة خشبية للخرسانة، انتفاش للحفر، إسمنت للخرسانة
+- الأعمدة بند مستقل دائماً: أدرجها كبند منفصل (العدد × المقطع، مثلاً: 4 أعمدة × 0.40×0.40)؛ إذا لم يظهر الارتفاع في المخطط فأدرجها كبند عددي بالوحدة 'عدد' مع status='review' وملاحظة في description أن الارتفاع غير مذكور — ولا تحذف أبداً عنصراً ظاهراً في المخطط
 - ai_notes: 2-5 ملاحظات تحتوي أرقام مواد من ${codeName}
 - لا تكتب أي شيء خارج JSON`;
 
@@ -11794,6 +11809,7 @@ async function processAIBOQ(){
       parsed=boqParseRawFallback(visionAnswer,userRequest);
     }
 
+    const _boqDropped=boqDropZeroItems(parsed);
     boqItems=parsed.items||[];
     const detectedProject=parsed.project||projectName;
     const accuracy=Math.min(100,Math.max(0,parseInt(parsed.accuracy)||80));
@@ -11801,7 +11817,7 @@ async function processAIBOQ(){
     const aiSummary=parsed.summary||'';
 
     if(boqItems.length===0){
-      setMsg('alert-warning',`<i class="fas fa-exclamation-triangle"></i> لم يتم استخراج بنود بناءً على طلبك "<strong>${userRequest}</strong>". حاول بصورة أوضح أو غيّر صياغة الطلب.`);
+      setMsg('alert-warning',`<i class="fas fa-exclamation-triangle"></i> لم يتم استخراج بنود بناءً على طلبك "<strong>${userRequest}</strong>". حاول بصورة أوضح أو غيّر صياغة الطلب.${_boqDropped.length?` — بيانات مفقودة من المخطط: ${_boqDropped.map(i=>i.name||'بند').join('، ')}`:''}`);
       return;
     }
 
@@ -11849,6 +11865,7 @@ async function processAIBOQ(){
     boqRenderNotes(aiNotes,confirmed,review,boqItems.length,accuracy);
     boqDrawDist();
     boqDrawTopChart();
+    boqLastExtractAt=Date.now();
     boqDrawQuickStats(totalQty,accuracy);
     document.getElementById('boqSmartSummary').style.display='block';
     document.getElementById('boqQuickStats').style.display='block';
@@ -12041,6 +12058,7 @@ async function processOCREngine() {
       document.getElementById('boqSmartSummary').style.display = 'block';
       document.getElementById('boqQuickStats').style.display = 'block';
       boqDrawDonut(avgConf,confirmed,boqItems.length-confirmed,0);
+      boqLastExtractAt=Date.now();
       boqDrawQuickStats(totalQty,avgConf);
       document.getElementById('boqSaveBtn').style.display = 'inline-flex';
       const rb = document.getElementById('boqResetBtn');
@@ -13653,8 +13671,8 @@ function boqDrawQuickStats(totalQty,accuracy){
   const el=document.getElementById('boqQuickStatsBody');if(!el)return;
   const units=[...new Set(boqItems.map(i=>i.unit).filter(Boolean))].length;
   const avgConf=boqItems.length?Math.round(boqItems.reduce((s,x)=>s+(x.confidence||80),0)/boqItems.length):0;
-  const now=new Date();
-  const timeStr=`منذ ${Math.floor(Math.random()*10)+1} دقائق`;
+  const _t=boqLastExtractAt?new Date(boqLastExtractAt):new Date();
+  const timeStr=(Date.now()-_t.getTime()<60000)?'الآن':_t.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'});
   el.innerHTML=`
     <div class="boq-sum-row">
       <span class="boq-sum-lbl">إجمالي الكميات</span>
