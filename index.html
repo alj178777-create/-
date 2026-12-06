@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.32 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.33 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.32) ▼
-const QS_APP_VERSION = '25.32';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.33) ▼
+const QS_APP_VERSION = '25.33';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -10385,6 +10385,9 @@ function renderAIBOQ(){
         </div>
       </div>
 
+      <!-- Plan clarity alerts (QS v25.33) — shown above the results card -->
+      <div id="boqClarityBox"></div>
+
       <!-- Cards View -->
       <div id="boqCardsView">
         <div class="boq-card-grid" id="boqCardsBody"></div>
@@ -10819,6 +10822,64 @@ function geoRobustFit(data){
 }
 
 /* ══════ عمليات مورفولوجية منفصلة (Prefix-Sum) ══════ */
+/* ═══════════ QS v25.33 — BOQ UNIFY: one shared calibration ═══════════
+   The AI path reads PRINTED labels; the GEO engine measures DRAWN geometry.
+   On an inconsistent plan they disagree (STORY1: the 8.99 m overall line
+   alone gives ~67 px/m while the room labels give ~71.5 px/m). Every matched
+   dimension label gives its own px/m ratio (span/value); the MEDIAN of those
+   ratios is the scale — one inconsistent overall dimension cannot drag it.
+   The stated scale printed on the plan ("1:100") is a fallback ONLY when no
+   dimension label matched a line at all. */
+function geoMedianRatio(data){
+  const rs=(data||[]).filter(d=>d&&isFinite(d.v)&&d.v>0&&isFinite(d.span)&&d.span>0)
+    .map(d=>d.span/d.v).sort((a,b)=>a-b);
+  if(!rs.length) return 0;
+  const m=Math.floor(rs.length/2);
+  return rs.length%2 ? rs[m] : (rs[m-1]+rs[m])/2;
+}
+function geoMedianSpread(data,med){
+  if(!(med>0)) return 0;
+  const rs=(data||[]).filter(d=>d&&isFinite(d.v)&&d.v>0&&isFinite(d.span)&&d.span>0)
+    .map(d=>Math.abs(d.span/d.v-med)/med).sort((a,b)=>a-b);
+  if(!rs.length) return 0;
+  const m=Math.floor(rs.length/2);
+  return rs.length%2 ? rs[m] : (rs[m-1]+rs[m])/2;
+}
+/* Stated scale printed on the plan ("1 : 100") — returns the scale number
+   (e.g. 100) or 0. Fallback ONLY when no dimension label matched. */
+function geoStatedScale(textItems){
+  const all=(textItems||[]).map(t=>String(t.s||'')).join(' ');
+  const m=all.match(/1\s*[:：]\s*(\d{1,4})/);
+  if(m){ const n=parseInt(m[1],10); if(n>=1&&n<=10000) return n; }
+  return 0;
+}
+/* Footprint bounding box of a mask (canvas px). */
+function boqFootprintBox(mask,W,H){
+  const b={x0:W,y0:H,x1:0,y1:0};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++) if(mask[y*W+x]){
+    if(x<b.x0)b.x0=x; if(x>b.x1)b.x1=x; if(y<b.y0)b.y0=y; if(y>b.y1)b.y1=y;
+  }
+  if(b.x1===0&&b.y1===0){ b.x0=0;b.y0=0;b.x1=W;b.y1=H; }
+  return b;
+}
+/* Overall (outer) dimensions from label positions: the largest label near
+   each edge of the footprint box (dimension lines sit just outside the
+   walls). Returns {top,bottom,left,right} in metres (0 when missing). */
+function boqOverallDims(labels,box){
+  const out={top:0,bottom:0,left:0,right:0};
+  const bw=(box.x1-box.x0)||1, bh=(box.y1-box.y0)||1, band=0.18;
+  for(const L of labels||[]){
+    // Overall dims on a house plan are 1.5–40 m — this also excludes the
+    // '100' of a printed '1:100' scale and stray '1'/'2' fragments.
+    if(!(L.v>=1.5&&L.v<=40)) continue;
+    if(L.cy<box.y0+bh*band && L.v>out.top) out.top=L.v;
+    if(L.cy>box.y1-bh*band && L.v>out.bottom) out.bottom=L.v;
+    if(L.cx<box.x0+bw*band && L.v>out.left) out.left=L.v;
+    if(L.cx>box.x1-bw*band && L.v>out.right) out.right=L.v;
+  }
+  return out;
+}
+
 function geoDilate(src,dst,W,H,r,buf){
   for(let y=0;y<H;y++){ const o=y*W; let acc=0;
     for(let x=0;x<W;x++){ acc+=src[o+x]; buf[o+x]=acc; }
@@ -11125,15 +11186,15 @@ async function geoAutoMeasure(keepPick){
       srcMode='متجهات PDF';
     }
 
-    let noScale=false;
+    let noScale=false, statedScale=0;
     if(!best){
-      noScale=true;
+      statedScale=geoStatedScale(merged.concat(raw));
+      noScale=!(statedScale>0);
       const guess=(thinBest&&thinScore[thinBest]>0.12)?thinBest:0;
       best={score:0, cls:guess, fit:{m:1,c:0,n:0,maxErr:0,se:0,kept:[]}, data:[{v:1,span:1}], hs:[], vs:[]};
     }
 
     const dimCls=best.cls;
-    let pxPerM=best.fit.m;
     const medV=best.data.map(d=>d.v).sort((a,b)=>a-b)[Math.floor(best.data.length/2)];
     const unitSel=document.getElementById('geoUnit')?.value||'auto';
     let unitFactor=1,unitName='متر';
@@ -11142,7 +11203,22 @@ async function geoAutoMeasure(keepPick){
     else if(unitSel==='mm'){unitFactor=1000;unitName='ملم';}
     else { if(medV>=300){unitFactor=1000;unitName='ملم (تلقائي)';}
            else if(medV>=60){unitFactor=100;unitName='سم (تلقائي)';} }
-    pxPerM=pxPerM*unitFactor;
+    /* QS v25.33 — ONE shared calibration: the MEDIAN of the per-label px/m
+       ratios (geoMedianRatio), not the regression slope and never one overall
+       dimension alone. On STORY1 the 8.99 m overall line alone gives ~67 px/m
+       while the room labels give ~71.5 — the median of all labels is ~71.5.
+       The stated scale (1:N printed on the plan) is used ONLY when no
+       dimension label matched a line at all. */
+    const calData=(best.fit.kept&&best.fit.kept.length>=3)?best.fit.kept:best.data;
+    let pxPerM, calibSrc, medRatio=0, medSpread=0;
+    if(statedScale>0 && best.fit.n===0){
+      pxPerM=2834.65*S/statedScale; calibSrc='المقياس المكتوب 1:'+statedScale;
+    }else{
+      medRatio=geoMedianRatio(calData);
+      if(!(medRatio>0)) medRatio=best.fit.m;
+      medSpread=geoMedianSpread(calData,medRatio);
+      pxPerM=medRatio*unitFactor; calibSrc='وسيط الأبعاد';
+    }
 
     /* ── بناء قناع الفراغ ── */
     setSt('<i class="fas fa-spinner fa-spin"></i> بناء قناع الجدران وسدّ الفتحات...','alert-info');
@@ -11283,7 +11359,7 @@ async function geoAutoMeasure(keepPick){
 
     const areaPxAdj=Math.max(0,footPx-0.25*footPer);
     const area=areaPxAdj/(pxPerM*pxPerM);
-    const relErr=Math.min(0.02,(best.fit.se||0)/Math.max(1e-6,best.fit.m));
+    const relErr=(calibSrc==='وسيط الأبعاد')?Math.min(0.02,medSpread):Math.min(0.02,(best.fit.se||0)/Math.max(1e-6,best.fit.m));
 
     /* ── رسم حدود المسقط فوق المخطط للتحقق البصري ── */
     const img=ctx.getImageData(0,0,W,H); const d=img.data;
@@ -11300,6 +11376,14 @@ async function geoAutoMeasure(keepPick){
 
     geoState.ready=true; geoState.pxPerM=pxPerM; geoState.areaPx=areaPxAdj;
     geoState.rawPx=footPx; geoState.perPx=footPer; geoState.area=area;
+    /* QS v25.33 — context for the unified BOQ: median calibration + the
+       printed labels / texts / overall dims + the source file, so the AI
+       path can reconcile against the same measurement. */
+    geoState.calib={pxPerM,median:medRatio,spread:medSpread,src:calibSrc,n:calData.length,statedScale};
+    geoState.labels=labels.slice();
+    geoState.textItems=merged.slice();
+    geoState.fileName=(file&&file.name)||'';
+    geoState.overallDims=boqOverallDims(labels,boqFootprintBox(comp,W,H));
     geoState.samples=best.fit.n; geoState.maxErrMm=best.fit.maxErr/pxPerM*1000;
     geoState.relErr=relErr; geoState.dimClass=dimCls; geoState.closeR=usedClose;
     geoState.rulerPts=[]; geoState.leak=leak;
@@ -11334,7 +11418,7 @@ async function geoAutoMeasure(keepPick){
     setSt(`<div style="font-size:12px;line-height:1.9">
       <b style="color:var(--ok)"><i class="fas fa-check-circle"></i> تم القياس</b><br>
       🎨 خطوط الأبعاد: <b>${GEO_CLASS_NAMES[dimCls]}</b> &nbsp;|&nbsp; 📐 وحدة المخطط: <b>${unitName}</b> &nbsp;|&nbsp; 🔧 سدّ الفتحات: <b>${usedClose}px</b><br>
-      📏 المقياس (${srcMode}): <b dir="ltr">${pxPerM.toFixed(2)} px/m</b> &nbsp;|&nbsp; 🎯 مطابقة <b>${best.fit.n}</b> بُعد &nbsp;|&nbsp; انحراف <b dir="ltr">±${(relErr*100).toFixed(3)}%</b><br>
+      📏 المقياس (${srcMode} — ${calibSrc}): <b dir="ltr">${pxPerM.toFixed(2)} px/m</b> &nbsp;|&nbsp; 🎯 مطابقة <b>${best.fit.n}</b> بُعد &nbsp;|&nbsp; انحراف <b dir="ltr">±${(relErr*100).toFixed(3)}%</b><br>
       🏠 <b style="color:var(--acc);font-size:14px">مساحة المسقط = ${area.toFixed(2)} م²</b>
       <span style="color:var(--tm);font-size:10.5px">(±${(2*relErr*area).toFixed(2)} م²)</span>
       ${warn}
@@ -11512,18 +11596,26 @@ function geoExportExcel(){
 
 function geoPushToBOQ(){
   const c=geoState.lastCalc; if(!c){ showToast('احسب أولاً','error'); return; }
-  const base=Date.now();
-  const add=[
-    {n:'بلاطة السقف — المساحة',d:'مساحة المسقط المقاسة هندسياً من المخطط',u:'م²',q:+c.A.toFixed(2),cat:'إنشائي'},
-    {n:'خرسانة السقف',d:`بلاطة بسمك ${c.t} م — بدون هدر`,u:'م³',q:+c.V.toFixed(2),cat:'إنشائي'},
-    {n:'خرسانة السقف مع الهدر',d:`شامل هدر ${c.w}%`,u:'م³',q:+c.Vt.toFixed(2),cat:'إنشائي'},
-    {n:'اسمنت',d:`خلطة ${c.mix} — الحجم الجاف ${c.Vdry.toFixed(2)} م³`,u:'كغم',q:Math.round(c.cemKg),cat:'إنشائي'},
-    {n:'اسمنت (أكياس)',d:`كيس ${c.bagW} كغم`,u:'كيس',q:c.bags,cat:'إنشائي'},
-    {n:'رمل',d:`خلطة ${c.mix}`,u:'م³',q:+c.sndV.toFixed(2),cat:'إنشائي'},
-    {n:'حصى',d:`خلطة ${c.mix}`,u:'م³',q:+c.grvV.toFixed(2),cat:'إنشائي'},
-    {n:'عرض الدرج',d:'مقاس من المخطط',u:'م',q:+c.stW.toFixed(2),cat:'معماري'}
-  ];
-  add.forEach((it,i)=>boqItems.push({id:base+i,name:it.n,description:it.d,category:it.cat,unit:it.u,quantity:it.q,confidence:99,status:'confirmed'}));
+  /* QS v25.33 — the GEO path ends in the SAME reconciled list as the AI
+     path (boqReconcileAll): if AI items from the SAME file are already
+     shown, they are re-reconciled against this measurement (never appended
+     as a second copy); if there are no AI items — or they are from another
+     file — the GEO-only list replaces the shown list. The engine's own
+     results table (geoCalc) is unchanged. 'عرض الدرج' is an input, not
+     measurable by both paths, so it stays in the geo results table only. */
+  let items;
+  const sameFile=(typeof boqFileName!=='undefined'&&boqFileName&&geoState.fileName)?(geoState.fileName===boqFileName):true;
+  if(boqItems.length && sameFile){
+    items=boqReconcileAll();
+  }else{
+    const plan=boqPlanFromGeo(geoState);
+    plan.measured={builtUp:c.A,extWall:(c.per||geoState.perimM||0),intWall:0,scale:geoState.pxPerM||0,src:(geoState.calib&&geoState.calib.src)||''};
+    const opts={};
+    if(c.t>0)opts.t=c.t; if(c.w>=0)opts.waste=c.w; if(c.dry>0)opts.dry=c.dry; if(c.mix)opts.mix=c.mix;
+    items=boqReconcilePlan(plan,opts);
+    if(items.length) boqItems=items;
+  }
+  if(!items.length){ showToast('لا توجد بنود موحّدة — تأكد من القياس','error'); return; }
   try{ boqBuildTabs(); }catch(e){}
   boqCurrentPage=1;
   try{ boqRenderItems(); }catch(e){}
@@ -11533,7 +11625,7 @@ function geoPushToBOQ(){
   const stC=document.getElementById('statConfirmed'); if(stC) stC.textContent=boqItems.filter(i=>i.status==='confirmed').length;
   const stA=document.getElementById('statAccuracy'); if(stA) stA.textContent='99%';
   const sb=document.getElementById('boqSaveBtn'); if(sb) sb.style.display='inline-flex';
-  showToast('تمت إضافة '+add.length+' بند ✅','success');
+  showToast('القائمة الموحّدة: '+items.length+' بند ✅','success');
   rs?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -11924,6 +12016,13 @@ async function processAIBOQ(){
 
     const _boqDropped=boqDropZeroItems(parsed);
     boqItems=parsed.items||[];
+    /* QS v25.33 — unify: post-process the AI items through the SAME
+       reconciliation the GEO engine uses, so one plan yields one list.
+       Runs for plan-like input (image, or a PDF measured by the GEO engine
+       on the same file); priced BOQ documents pass through unchanged. */
+    if(boqSourceKind==='image'||(typeof geoState!=='undefined'&&geoState&&geoState.ready&&geoState.fileName&&geoState.fileName===boqFileName)){
+      boqItems=boqReconcileAll();
+    }
     const detectedProject=parsed.project||projectName;
     const accuracy=Math.min(100,Math.max(0,parseInt(parsed.accuracy)||80));
     const aiNotes=parsed.ai_notes||[];
@@ -13588,7 +13687,373 @@ function boqCleanName(s){
   t=qsCleanResultLabel(t);
   return t.replace(/\s{2,}/g,' ').trim();
 }
+/* ═══════════ QS v25.33 — BOQ UNIFY: one reconciled list, both paths ═══════════
+   The AI path reads PRINTED labels; the GEO engine measures DRAWN geometry.
+   On an inconsistent plan they disagree (STORY1: labels ~71.5 px/m, the
+   8.99 m overall line ~67 px/m). Both paths now end in the SAME canonical
+   list, built by boqReconcilePlan from one canonical plan object:
+   - rooms: PRINTED label values (authoritative)
+   - built-up area / wall lengths: measured geometry at the MEDIAN label
+     scale; if labels and geometry disagree by >5% on the same quantity the
+     LABEL value is kept and the item carries a short flag (never averaged,
+     never invented)
+   - slab concrete / cement / sand / gravel / bricks: computed from the
+     reconciled areas/lengths with the app's existing assumptions (geoCalc's
+     thickness/waste/dry/mix; the main calculator's cement rule — one 50 kg
+     bag = 0.035 m³, which is the 106-bag standard case)
+   - anything else the AI returned (rebar, finishes, electrical...) passes
+     through untouched, in order — nothing is dropped
+   Pure functions (no DOM) so they are unit-testable. */
+const BOQ_UNIFY_OPTS={t:0.20,waste:5,dry:1.54,mix:'1:2:4',bagVol:0.035,wallH:3.00,extThk:0.20,intThk:0.10,brickExt:50,brickInt:100};
+function boqRound2(x){ return Math.round((+x||0)*100)/100; }
+/* Inconsistency flag: label vs measured differ by >5% → {pct, measured}. */
+function boqFlagFor(labelVal,measuredVal){
+  if(!(labelVal>0)||!(measuredVal>0)) return null;
+  const pct=Math.abs(measuredVal-labelVal)/labelVal*100;
+  if(pct<=5) return null;
+  return {pct:Math.round(pct*10)/10, measured:boqRound2(measuredVal)};
+}
+const BOQ_BUILTUP_RE=/مساحة البناء|المساحة الكلية|مساحة المسقط|مساحة الطابق/;
+const BOQ_ROOM_RE=/غرفة|مطبخ|حمام|صالة|صالون|معيشة|مجلس|منور|مخزن|ممر|بهو|استقبال|شقة|مكتب|غسيل|درج|سلم|مصعد|مدخل|موزع|نوم/;
+const BOQ_NONROOM_RE=/شدة|قالب|بلاط|سيراميك|لياسة|لبخ|دهان|عزل|أرضية|تشطيب|إنهاء|رخام|ألمنيوم|نافذة|شباك|حفر|ردم/;
+const BOQ_CANON_NAMES=['مساحة البناء','خرسانة السقف','خرسانة السقف مع الهدر','اسمنت','اسمنت (أكياس)','رمل','حصى','طابوق خارجي','طابوق داخلي','عدد الطابوق','عدد الأبواب'];
+function boqReconcilePlan(plan,opts){
+  opts=Object.assign({},BOQ_UNIFY_OPTS,opts||{});
+  const mix=(String(opts.mix||'1:2:4')).split(':').map(Number);
+  const mSum=((mix[0]||0)+(mix[1]||0)+(mix[2]||0))||7;
+  const items=[]; let id=1;
+  const push=(name,unit,qty,cat,conf,flag)=>{
+    items.push({id:id++,name,description:'',category:cat||'معماري',unit,quantity:boqRound2(qty),confidence:conf==null?99:conf,status:'confirmed',flag:flag||null});
+  };
+  // 1) Rooms — label values are authoritative.
+  for(const r of (plan.rooms||[])){
+    if(!(r.area>0)) continue;
+    push(r.name,'م²',r.area,r.category||'معماري',99,r.flag||null);
+  }
+  // 2) Built-up area — measured geometry; label wins on >5% disagreement.
+  const mB=plan.measured&&plan.measured.builtUp;
+  const lB=plan.labelBuiltUp;
+  let builtUp=0, bFlag=null;
+  if(lB>0 && mB>0){ builtUp=lB; bFlag=boqFlagFor(lB,mB); }
+  else if(mB>0){ builtUp=mB; }
+  else if(lB>0){ builtUp=lB; }
+  if(builtUp>0) push('مساحة البناء','م²',builtUp,'إنشائي',99,bFlag);
+  // 3) Slab quantities from the reconciled built-up area (geoCalc formulas;
+  //    cement bags by the main calculator's rule: 1 bag = 0.035 m³).
+  if(builtUp>0){
+    const V=builtUp*opts.t, Vt=V*(1+opts.waste/100), Vdry=Vt*opts.dry;
+    const cemV=Vdry*(mix[0]||1)/mSum, bags=Math.ceil(cemV/opts.bagVol);
+    push('خرسانة السقف','م³',V,'إنشائي',99,null);
+    push('خرسانة السقف مع الهدر','م³',Vt,'إنشائي',99,null);
+    push('اسمنت','كغم',bags*50,'إنشائي',99,null);
+    push('اسمنت (أكياس)','كيس',bags,'إنشائي',99,null);
+    push('رمل','م³',Vdry*(mix[1]||0)/mSum,'إنشائي',99,null);
+    push('حصى','م³',Vdry*(mix[2]||0)/mSum,'إنشائي',99,null);
+  }
+  // 4) Internal walls (derived from labelled room dims only): the sum of
+  //    room perimeters counts every internal wall twice and every external
+  //    wall once → int = (Σ2(L+W) − extPerim)/2. Skipped when any room lacks
+  //    length/width (stairs/lobby walls are not in room perimeters, so this
+  //    is an estimate — it is documented, never silently averaged in).
+  if(!plan.labelIntWall && (plan.rooms||[]).length){
+    const rs=plan.rooms;
+    const extP=plan.labelExtWall||(plan.measured&&plan.measured.extWall)||0;
+    if(rs.every(r=>r.area>0) && extP>0){
+      // Canonical perimeter from AREA only (4√A) — identical whether the
+      // rooms came from AI areas or GEO label pairing, so both paths agree.
+      const d=(rs.reduce((s,r)=>s+4*Math.sqrt(r.area),0)-extP)/2;
+      if(d>0) plan.labelIntWall=boqRound2(d);
+    }
+  }
+  // 5) Walls — measured lengths; label wins on >5% disagreement.
+  const wall=(labelLen,measuredLen)=>{
+    if(labelLen>0 && measuredLen>0) return {len:labelLen, flag:boqFlagFor(labelLen,measuredLen)};
+    if(measuredLen>0) return {len:measuredLen, flag:null};
+    if(labelLen>0) return {len:labelLen, flag:null};
+    return {len:0, flag:null};
+  };
+  const ext=wall(plan.labelExtWall, plan.measured&&plan.measured.extWall);
+  const int=wall(plan.labelIntWall, plan.measured&&plan.measured.intWall);
+  // Flags must cite the ITEM quantity (volume/count), not the raw length.
+  const scaledFlag=(w,factor)=>{
+    if(!w.flag) return null;
+    return {pct:w.flag.pct, measured:boqRound2(w.flag.measured*factor)};
+  };
+  if(ext.len>0) push('طابوق خارجي','م³',ext.len*opts.wallH*opts.extThk,'إنشائي',99,scaledFlag(ext,opts.wallH*opts.extThk));
+  if(int.len>0) push('طابوق داخلي','م³',int.len*opts.wallH*opts.intThk,'إنشائي',99,scaledFlag(int,opts.wallH*opts.intThk));
+  if(ext.len>0||int.len>0){
+    const n=Math.round((ext.len*opts.wallH)*opts.brickExt + (int.len*opts.wallH)*opts.brickInt);
+    const altExt=(plan.measured&&plan.measured.extWall>0)?plan.measured.extWall:ext.len;
+    const altInt=(plan.measured&&plan.measured.intWall>0)?plan.measured.intWall:int.len;
+    const altN=Math.round((altExt*opts.wallH)*opts.brickExt + (altInt*opts.wallH)*opts.brickInt);
+    push('عدد الطابوق','عدد',n,'إنشائي',99,boqFlagFor(n,altN));
+  }
+  // 6) Doors
+  if(plan.doors>0) push('عدد الأبواب','عدد',plan.doors,'معماري',99,null);
+  // 7) Everything else the source returned passes through untouched
+  //    (except items the reconciler already computed canonically — no dupes;
+  //    a generic 'طابوق' item is covered by the computed brick items).
+  const computed=new Set(items.map(i=>i.name));
+  const hasBrick=computed.has('طابوق خارجي')||computed.has('طابوق داخلي')||computed.has('عدد الطابوق');
+  for(const it of (plan.otherItems||[])){
+    const nm=boqCleanName(it.name||'');
+    if(computed.has(nm)) continue;
+    if(hasBrick && /طابوق/.test(nm)) continue;
+    items.push({id:id++,name:it.name,description:it.description||'',category:it.category||'معماري',unit:it.unit,quantity:it.quantity,confidence:it.confidence==null?99:it.confidence,status:it.status||'confirmed',flag:it.flag||null});
+  }
+  return items;
+}
+/* Pair printed dimension labels with room names (GEO path): each room name
+   takes the nearest dimension label in each orientation group (a label
+   placed above/below the name = the horizontal dimension; left/right = the
+   vertical one). Several labels in one group (trapezoid room: two parallel
+   sides) are averaged. Labels may be shared by adjacent rooms — one
+   dimension line often serves two rooms. Only labels 0.5–6.0 m are room
+   dims. Returns [{name,length,width,area}] — length is the horizontal dim. */
+const BOQ_ROOM_WORDS=['غرفة','مطبخ','حمام','صالة','مجلس','منور','مخزن','ممر','بهو','استقبال'];
+function boqPairRoomLabels(labels,textItems,rmax){
+  const R=rmax||150;
+  const rawNames=[];
+  for(const t of (textItems||[])){
+    const s=String(t.s||'').trim();
+    if(!s) continue;
+    const w0=s.split(/\s+/)[0];
+    if(!BOQ_ROOM_WORDS.includes(w0)) continue;
+    rawNames.push({s, x:t.x+(t.w||0)/2, y:t.y-(t.h||0)/2});
+  }
+  // Two-word room names are stacked vertically in the plan ('غرفة' above
+  // 'نوم', 'مجلس' above 'رجال'): append the word directly below the name.
+  const names=rawNames.map(nm=>{
+    let best=null, bestD=1e9;
+    for(const t of (textItems||[])){
+      const s=String(t.s||'').trim();
+      if(!s||s===nm.s) continue;
+      const w0=s.split(/\s+/)[0];
+      if(BOQ_ROOM_WORDS.includes(w0)) continue;
+      if(/^\d/.test(w0)) continue; // a dimension number, not a name word
+      const cx=t.x+(t.w||0)/2, cy=t.y-(t.h||0)/2;
+      const dx=cx-nm.x, dy=cy-nm.y;
+      if(dy>2 && dy<=75 && Math.abs(dx)<=20 && dy<bestD){ best={s,x:cx,y:cy}; bestD=dy; }
+    }
+    if(best) return {s:nm.s+' '+best.s, x:(nm.x+best.x)/2, y:(nm.y+best.y)/2};
+    return nm;
+  });
+  const dims=(labels||[]).filter(L=>L.v>=0.5&&L.v<=6.0);
+  const rooms=[];
+  for(const nm of names){
+    const groups={h:[],v:[]};
+    for(const L of dims){
+      const dx=L.cx-nm.x, dy=L.cy-nm.y;
+      const d=Math.hypot(dx,dy);
+      if(d>R) continue;
+      if(Math.abs(dy)>Math.abs(dx)) groups.h.push({v:L.v,d});
+      else groups.v.push({v:L.v,d});
+    }
+    // Nearest label wins; a second label at a similar distance is a parallel
+    // side of the same (trapezoid) room and is averaged in. A neighbour
+    // room's label is much farther away and is excluded.
+    const pick=(arr)=>{
+      if(!arr.length) return 0;
+      arr.sort((a,b)=>a.d-b.d);
+      const sel=arr.filter(x=>x.d<=arr[0].d*1.25);
+      return sel.reduce((s,x)=>s+x.v,0)/sel.length;
+    };
+    const length=pick(groups.h), width=pick(groups.v);
+    if(!(length>0)||!(width>0)) continue;
+    rooms.push({name:nm.s,length:boqRound2(length),width:boqRound2(width),area:boqRound2(length*width)});
+  }
+  return rooms;
+}
+/* Canonical plan from AI items (+ GEO measurement of the same file, if any).
+   Room items are م² items whose name is a room; a built-up item is kept
+   separately; wall-length items (م) feed the internal-wall length. */
+function boqPlanFromAI(aiItems,geoCtx){
+  const plan={rooms:[],labelBuiltUp:0,labelExtWall:0,labelIntWall:0,measured:null,doors:0,otherItems:[]};
+  for(const it of (aiItems||[])){
+    const q=parseFloat(it.quantity)||0;
+    const nm=boqCleanName(it.name||'');
+    if(BOQ_BUILTUP_RE.test(nm) && it.unit==='م²'){ if(q>0) plan.labelBuiltUp=q; continue; }
+    if(it.unit==='م²' && q>0 && BOQ_ROOM_RE.test(nm) && !BOQ_NONROOM_RE.test(nm)){
+      plan.rooms.push({name:nm,area:q,category:it.category||'معماري'});
+      continue;
+    }
+    if(it.unit==='م' && q>0 && /جدار|حائط|قاطع/.test(nm)){ plan.labelIntWall=(plan.labelIntWall||0)+q; continue; }
+    if(/عدد الأبواب|الأبواب/.test(nm) && it.unit==='عدد'){ plan.doors=q; continue; }
+    plan.otherItems.push(it);
+  }
+  if(geoCtx&&geoCtx.ready){
+    plan.measured={builtUp:geoCtx.area||0,extWall:geoCtx.perimM||0,intWall:0,scale:geoCtx.pxPerM||0,src:(geoCtx.calib&&geoCtx.calib.src)||''};
+    if(geoCtx.overallDims){
+      const o=geoCtx.overallDims;
+      if(o.top>0&&o.bottom>0&&o.left>0&&o.right>0){
+        plan.labelBuiltUp=boqRound2(((o.top+o.bottom)/2)*((o.left+o.right)/2));
+        plan.labelExtWall=boqRound2(o.top+o.bottom+o.left+o.right);
+      }
+    }
+    // Check AI room areas against the label-paired rooms (same file):
+    // a >5% disagreement keeps the LABEL value and flags the item.
+    if(geoCtx.labels&&geoCtx.textItems){
+      const paired=boqPairRoomLabels(geoCtx.labels,geoCtx.textItems,Math.max(80,Math.round((geoCtx.pxPerM||71.5)*2.0)));
+      for(const r of plan.rooms){
+        const cand=paired.filter(p=>p.name===r.name);
+        if(!cand.length) continue;
+        cand.sort((a,b)=>Math.abs(a.area-r.area)-Math.abs(b.area-r.area));
+        const best=cand[0];
+        // The printed label always wins (the AI read the same labels — any
+        // disagreement is a misread); the flag marks only a >5% misread.
+        const f=boqFlagFor(best.area,r.area);
+        r.area=best.area;
+        if(f){ f.src='ai'; r.flag=f; }
+        if(best.length>0&&best.width>0){ r.length=best.length; r.width=best.width; }
+      }
+    }
+  }
+  return plan;
+}
+/* Canonical plan from GEO engine data (labels + measured geometry). */
+function boqPlanFromGeo(geo){
+  const plan={rooms:[],labelBuiltUp:0,labelExtWall:0,labelIntWall:0,measured:null,doors:0,otherItems:[]};
+  if(!geo) return plan;
+  if(geo.labels&&geo.textItems) plan.rooms=boqPairRoomLabels(geo.labels,geo.textItems,Math.max(80,Math.round((geo.pxPerM||71.5)*2.0)));
+  if(geo.overallDims){
+    const o=geo.overallDims;
+    if(o.top>0&&o.bottom>0&&o.left>0&&o.right>0){
+      plan.labelBuiltUp=boqRound2(((o.top+o.bottom)/2)*((o.left+o.right)/2));
+      plan.labelExtWall=boqRound2(o.top+o.bottom+o.left+o.right);
+    }
+  }
+  if(geo.ready){
+    plan.measured={builtUp:geo.area||0,extWall:geo.perimM||0,intWall:0,scale:geo.pxPerM||0,src:(geo.calib&&geo.calib.src)||''};
+  }
+  if(geo.doors>0) plan.doors=geo.doors;
+  return plan;
+}
+/* Reconcile the CURRENT boqItems (+ GEO measurement of the same file, if
+   any) into the one canonical list and replace boqItems. Used by both
+   entry points (AI extraction and GEO push) so the same plan always yields
+   the same list. Pure apart from reading the globals boqItems/geoState. */
+function boqReconcileAll(){
+  const aiItems=(typeof boqItems!=='undefined'&&boqItems)||[];
+  let geoCtx=null;
+  try{
+    if(typeof geoState!=='undefined'&&geoState&&geoState.ready){
+      const sameFile=(typeof boqFileName!=='undefined'&&boqFileName&&geoState.fileName)
+        ?(geoState.fileName===boqFileName):true;
+      if(sameFile) geoCtx=geoState;
+    }
+  }catch(e){ geoCtx=null; }
+  let plan=null;
+  if(aiItems.length){
+    plan=boqPlanFromAI(aiItems,geoCtx);
+    // AI gave no rooms (slab-only request) but GEO paired rooms from the
+    // same file — use those rooms too.
+    if(!plan.rooms.length && geoCtx){
+      const gp=boqPlanFromGeo(geoCtx);
+      plan.rooms=gp.rooms;
+      if(!plan.labelBuiltUp) plan.labelBuiltUp=gp.labelBuiltUp;
+      if(!plan.labelExtWall) plan.labelExtWall=gp.labelExtWall;
+      if(!plan.measured) plan.measured=gp.measured;
+    }
+  }else if(geoCtx){
+    plan=boqPlanFromGeo(geoCtx);
+  }else{
+    return aiItems;
+  }
+  if(!plan.rooms.length && !plan.labelBuiltUp && !(plan.measured&&plan.measured.builtUp>0)){
+    return aiItems; // nothing plan-like to reconcile — pass through
+  }
+  const opts={};
+  try{
+    if(geoCtx&&geoCtx.lastCalc){
+      const c=geoCtx.lastCalc;
+      if(c.t>0)opts.t=c.t; if(c.w>=0)opts.waste=c.w; if(c.dry>0)opts.dry=c.dry;
+      if(c.mix)opts.mix=c.mix;
+    }
+  }catch(e){}
+  const items=boqReconcilePlan(plan,opts);
+  if(items.length) boqItems=items;
+  return boqItems;
+}
+/* ═══════════ QS v25.33 — BOQ UNIFY: plan-clarity alerts ═══════════
+   If the plan is unclear, the app must SAY so in plain Arabic above the
+   Model 3 results card — never silently show numbers. Three alerts:
+   1) inconsistent dimensions (a flagged item: label vs geometry >5%) —
+      cites the conflicting numbers themselves;
+   2) missing data that affects the outputs — lists what is missing and
+      the assumption used instead;
+   3) dimension numbers unreadable (no labels, or calibration fell back
+      to the stated scale) — results are estimates.
+   Alerts never block the results. Pure check (no DOM) + a thin renderer. */
+function boqClarityCheck(items,geoCtx){
+  const alerts=[];
+  const fmt=(x)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:2});
+  // 1) Inconsistent dimensions — every flagged item cites both numbers.
+  for(const it of (items||[])){
+    if(!(it&&it.flag&&it.flag.pct>0)) continue;
+    const nm=boqCleanName(it.name||'البند');
+    const unit=it.unit||'';
+    let txt;
+    if(it.flag.src==='ai'){
+      txt='⚠ الأبعاد غير متسقة: '+nm+' — الذكاء الاصطناعي قرأ '+fmt(it.flag.measured)+' '+unit
+        +' لكن القيمة المكتوبة في المخطط '+fmt(it.quantity)+' '+unit
+        +' (فرق '+fmt(it.flag.pct)+'%). اعتمدنا القيمة المكتوبة.';
+    }else{
+      txt='⚠ الأبعاد غير متسقة: '+nm+' — القيمة المكتوبة '+fmt(it.quantity)+' '+unit
+        +' لكن القياس الهندسي '+fmt(it.flag.measured)+' '+unit
+        +' (فرق '+fmt(it.flag.pct)+'%). اعتمدنا القيمة المكتوبة.';
+    }
+    if(nm==='مساحة البناء'&&geoCtx&&geoCtx.overallDims){
+      const o=geoCtx.overallDims;
+      if(o.top>0&&o.bottom>0&&o.left>0&&o.right>0)
+        txt+=' الأبعاد الكلية المكتوبة: '+fmt(o.top)+' × '+fmt(o.bottom)+' × '+fmt(o.left)+' × '+fmt(o.right)+' م.';
+    }
+    alerts.push({kind:'inconsistent',text:txt});
+  }
+  // 2) Missing data — only for plan-like results (rooms or a built-up item).
+  const planLike=(items||[]).some(it=>{
+    const nm=boqCleanName(it.name||'');
+    return (it.unit==='م²'&&BOQ_ROOM_RE.test(nm)&&!BOQ_NONROOM_RE.test(nm))||nm==='مساحة البناء';
+  });
+  if(planLike){
+    const names=(items||[]).map(it=>boqCleanName(it.name||''));
+    const has=re=>names.some(n=>re.test(n));
+    const t=(geoCtx&&geoCtx.lastCalc&&geoCtx.lastCalc.t>0)?geoCtx.lastCalc.t:BOQ_UNIFY_OPTS.t;
+    const missing=[];
+    if(!has(/ارتفاع/)) missing.push('لا ارتفاع طابق مذكور — افترضنا 3.00 م');
+    if(!has(/سماكة|سمك/)) missing.push('لا سماكة سقف مذكورة — افترضنا '+t.toFixed(2)+' م');
+    if(!has(/عمود|أعمدة|جسر|جسور|أساس|قاعدة|قواعد/)) missing.push('لا جدول أعمدة/جسور/أساسات في المخطط — لم تُحسب كمياتها');
+    if(!has(/شباك|شبابيك|نافذة|نوافذ/)) missing.push('لا شبابيك مرسومة في المخطط — لم تُحسب');
+    if(missing.length)
+      alerts.push({kind:'missing',text:'ℹ بيانات ناقصة تؤثر على النواتج: '+missing.join('؛ ')+'.'});
+  }
+  // 3) Dimension numbers unreadable — calibration fell back to the stated scale.
+  if(geoCtx&&geoCtx.ready){
+    const calib=geoCtx.calib||{};
+    const noLabels=!(geoCtx.labels&&geoCtx.labels.length);
+    const stated=/المقياس المكتوب/.test(calib.src||'');
+    const few=(calib.n||0)>0&&(calib.n||0)<4;
+    if(stated||few||(noLabels&&(calib.n||0)<4)){
+      const scaleTxt=calib.statedScale?('1:'+calib.statedScale):'المقياس المعلن';
+      alerts.push({kind:'unreadable',text:'⚠ تعذّرت قراءة أرقام الأبعاد من المخطط — اعتمدت المعايرة على '+scaleTxt+' فقط، والنتائج تقديرية.'});
+    }
+  }
+  return alerts;
+}
+function boqRenderClarity(){
+  let box=document.getElementById('boqClarityBox');
+  if(!box){
+    const cv=document.getElementById('boqCardsView');
+    if(!cv) return;
+    box=document.createElement('div'); box.id='boqClarityBox';
+    cv.parentNode.insertBefore(box,cv);
+  }
+  let geoCtx=null;
+  try{ if(typeof geoState!=='undefined'&&geoState&&geoState.ready) geoCtx=geoState; }catch(e){}
+  const alerts=boqClarityCheck((typeof boqItems!=='undefined'&&boqItems)||[],geoCtx);
+  box.innerHTML=alerts.map(a=>'<div class="alert '+(a.kind==='missing'?'alert-info':'alert-warning')+'" style="margin:0 0 10px;font-size:12px;line-height:1.8">'+a.text+'</div>').join('');
+}
 function boqRenderItems(){
+  try{ boqRenderClarity(); }catch(e){}
   const filtered=boqGetFiltered();
   const total=filtered.length;
   const pages=Math.max(1,Math.ceil(total/boqPageSize));
@@ -13677,6 +14142,7 @@ function boqRenderItems(){
         if(type)metaParts.push(pcEscape(type));
         metaParts.push('دقة '+conf.toLocaleString('en-US')+' بالمئة');
         metaParts.push(statusHtml);
+        if(item.flag&&item.flag.pct>0)metaParts.push('<span class="boq-m3-flag">⚠ فرق '+item.flag.pct.toLocaleString('en-US')+'%</span>');
         return`<div class="boq-m3-row"><div class="boq-m3-info"><div class="boq-m3-name">${name}</div><div class="boq-m3-meta">${metaParts.join(' ')}</div></div><div class="boq-m3-qty"><div class="boq-m3-qtyval">${qtyFmt}</div><div class="boq-m3-unit">${pcEscape(qsUnitName(item.unit))}</div></div></div>`;
       }).join('');
       cb.innerHTML=`<div class="boq-m3-card">${rowsHtml}</div><div class="boq-m3-total"><span>المجموع</span><span>${total.toLocaleString('en-US')} بنود</span></div>`;
@@ -21465,6 +21931,7 @@ div.result-box .result-table .section-sep td,div.result-box .result-table .secti
 #boqResultsSection .boq-m3-st-ok{color:#1db87a;font-weight:700}
 #boqResultsSection .boq-m3-st-rev{color:#78716c;font-weight:700}
 #boqResultsSection .boq-m3-st-unc{color:#e03e3e;font-weight:700}
+#boqResultsSection .boq-m3-flag{color:#e03e3e;font-weight:800}
 #boqResultsSection .boq-m3-qty{flex-shrink:0;text-align:left;direction:ltr}
 #boqResultsSection .boq-m3-qtyval{font-size:30px;font-weight:900;color:#b45309;line-height:1.1}
 #boqResultsSection .boq-m3-unit{font-size:12px;color:#a8a29e;text-align:left;margin-top:2px}
