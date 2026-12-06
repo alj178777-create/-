@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.22 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.23 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.22) ▼
-const QS_APP_VERSION = '25.22';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.23) ▼
+const QS_APP_VERSION = '25.23';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -1760,9 +1760,9 @@ function setAIProvider(p) {
 //  موديلات Groq المعتمدة (تحديث 2026-12-06)
 //  ملاحظة: Llama 4 Scout / Maverick أُوقفت نهائياً من Groq
 //  Groq أوقف qwen/qwen3.6-27b نهائياً (2026-09-14) و llama-3.3-70b-versatile (2026-08-16 — للمؤسسات فقط الآن)،
-//  ولا يوجد أي موديل رؤية على Groq حالياً — لذلك callAI يوجّه كل طلب فيه صورة إلى Gemini (gemini-2.5-flash).
+//  ولا يوجد أي موديل رؤية على Groq حالياً — لذلك callAI يوجّه كل طلب فيه صورة إلى Gemini (gemini-3.5-flash-lite).
 //  قيمة GROQ_VISION_MODEL تُبقي 'qwen/qwen3.6-27b' عمداً: GEMINI_MODEL_MAP يستخدمها كمفتاح بحث
-//  للتحويل إلى gemini-2.5-flash — لا "تصحّح" القيمة.
+//  للتحويل إلى gemini-3.5-flash-lite — لا "تصحّح" القيمة.
 //  لتغيير الموديل مستقبلاً — عدّل هذين السطرين فقط
 // ═══════════════════════════════════════════════════════
 const GROQ_VISION_MODEL   = 'qwen/qwen3.6-27b';       // مفتاح بحث فقط لـ GEMINI_MODEL_MAP — الرؤية تذهب إلى Gemini، وليس إلى Groq
@@ -1806,11 +1806,11 @@ function _stripThinking(txt) {
 
 // خرائط تحويل موديلات Groq إلى موديلات Gemini المتوافقة
 const GEMINI_MODEL_MAP = {
-  'qwen/qwen3.6-27b'        : 'gemini-2.5-flash', // يدعم الصور
-  'openai/gpt-oss-120b'     : 'gemini-2.5-flash',
-  'openai/gpt-oss-20b'      : 'gemini-2.5-flash',
-  'llama-3.3-70b-versatile' : 'gemini-2.5-flash',
-  'meta-llama/llama-4-scout-17b-16e-instruct': 'gemini-2.5-flash' // قديم — للتوافق
+  'qwen/qwen3.6-27b'        : 'gemini-3.5-flash-lite', // يدعم الصور
+  'openai/gpt-oss-120b'     : 'gemini-3.5-flash-lite',
+  'openai/gpt-oss-20b'      : 'gemini-3.5-flash-lite',
+  'llama-3.3-70b-versatile' : 'gemini-3.5-flash-lite',
+  'meta-llama/llama-4-scout-17b-16e-instruct': 'gemini-3.5-flash-lite' // قديم — للتوافق
 };
 
 // تحويل رسائل بصيغة OpenAI (Groq) إلى صيغة Gemini contents
@@ -1875,7 +1875,7 @@ async function _fetchWithRetry(url, options, { retries = 3, delayMs = 2000 } = {
 }
 
 async function _callGemini({ model, messages, max_tokens, temperature, geminiKey }) {
-  const gModel = GEMINI_MODEL_MAP[model] || 'gemini-2.5-flash';
+  const gModel = GEMINI_MODEL_MAP[model] || 'gemini-3.5-flash-lite';
   const { contents, systemText } = _toGeminiContents(messages || []);
   const body = {
     contents,
