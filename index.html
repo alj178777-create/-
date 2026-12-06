@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.31 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.32 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.31) ▼
-const QS_APP_VERSION = '25.31';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.32) ▼
+const QS_APP_VERSION = '25.32';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -13567,6 +13567,27 @@ function boqCleanDesc(item){
   if(!d||d===(item&&item.name)) return '';
   return d;
 }
+// Strip markdown/LaTeX/formula residue from a BOQ item NAME or category
+// (display only — the stored value is untouched). The AI sometimes returns
+// names like "**المقطع النموذجي...**" or "$0.40\\text{ × }0.25\\text{ m}$ ...":
+// those tokens must never reach the screen. A decimal section size
+// ("0.40 × 0.25") inside a name is formula residue too — the text before
+// it is the real name. Integer dimensions (e.g. 20×20) are left alone.
+function boqCleanName(s){
+  if(s==null) return '';
+  let t=String(s);
+  t=t.replace(/\*\*/g,'').replace(/__/g,'').replace(/~~/g,'');
+  t=t.replace(/^#{1,6}\s*/gm,'');
+  t=t.replace(/\\(?:text|mathrm|mathbf|mathit|textsf|operatorname)\{([^{}]*)\}/g,'$1');
+  t=t.replace(/\\times/g,'×').replace(/\\div/g,'÷').replace(/\\approx/g,'≈').replace(/\\pm/g,'±').replace(/\\cdot/g,'·');
+  t=t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2');
+  t=t.replace(/\\[a-zA-Z]+/g,'');
+  t=t.replace(/\$/g,'');
+  t=t.replace(/[{}]/g,'');
+  t=t.replace(/\s*\d+\.\d+\s*[×xX]\s*\d+(?:\.\d+)?[^\n]*$/,'');
+  t=qsCleanResultLabel(t);
+  return t.replace(/\s{2,}/g,' ').trim();
+}
 function boqRenderItems(){
   const filtered=boqGetFiltered();
   const total=filtered.length;
@@ -13630,44 +13651,36 @@ function boqRenderItems(){
     }).join('');
   }
 
-  // Cards View — NEW Professional Engineering Design v8
+  // Cards View — Model 3 (approved mockup): ONE white card with one row per
+  // item (name + meta line right, big gold qty + unit left), hairline
+  // dividers, gold total bar below. No descriptions, no formulas, no
+  // markdown/LaTeX in names (boqCleanName), no action buttons — the table
+  // view keeps edit/view. Display only; boqItems untouched.
   const cb=document.getElementById('boqCardsBody');
   if(cb){
-    // Map category to RGB for CSS variable
-    const catRgbMap={
-      'أساسات':'232,160,32','بلاطات':'29,184,122','جسور':'59,130,246','كمرات':'59,130,246',
-      'أعمدة':'168,85,247','إسمنت':'20,184,166','هدة خشبية':'217,119,6',
-      'طابوق':'245,101,101','تبليط':'99,102,241','حفر':'234,179,8','حفريات':'234,179,8',
-      'ردم':'16,185,129','لياسة':'244,114,182','دهان':'6,182,212'
-    };
-    cb.innerHTML=page.map((item,idx)=>{
-      const catColor=catColors[item.category]||'var(--acc)';
-      const icon=catIcons[item.category]||'fa-layer-group';
-      const catRgb=catRgbMap[item.category]||'232,160,32';
-      const conf=item.confidence||80;
-      const qty=(parseFloat(item.quantity)||0);
-      const qtyFmt=qty>=1000
-        ?qty.toLocaleString('ar-IQ',{maximumFractionDigits:1})
-        :qty.toLocaleString('ar-IQ',{maximumFractionDigits:3});
-      // Status: confirmed shows "مؤكد"; review shows NOTHING; unclear "غير محدد"
-      const statusPart=item.status==='confirmed'?'مؤكد':item.status==='unclear'?'غير محدد':'';
-      // Description with any formula text stripped; empty when only a formula
-      const cleanDesc=boqCleanDesc(item);
-      return`<div class="boq-item-card qs-clean-row" style="--item-color:${catColor};--item-rgb:${catRgb};animation-delay:${idx*0.04}s">
-        <div class="qs-clean-main">
-          <div class="qs-clean-info">
-            <div class="qs-clean-name"><span class="qs-clean-ico"><i class="fas ${icon}"></i></span><span class="qs-clean-num">${start+page.indexOf(item)+1} · </span>${item.name||'—'}</div>
-            ${cleanDesc?`<div class="qs-clean-desc">${cleanDesc}</div>`:''}
-            <div class="qs-clean-sub">${statusPart?statusPart+' • ':''}دقة البيانات ${conf}%</div>
-          </div>
-          <div class="qs-clean-qty">${qsQtyUnitHTML(qtyFmt,item.unit)}</div>
-          <div class="qs-clean-actions">
-            <button class="boq-card-action-btn btn-edit" title="تعديل"><i class="fas fa-pencil-alt"></i></button>
-            <button class="boq-card-action-btn btn-view" title="عرض" onclick="boqViewItem(${item.id})"><i class="fas fa-eye"></i></button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
+    if(page.length===0){cb.innerHTML='';}
+    else{
+      const rowsHtml=page.map(item=>{
+        const conf=item.confidence||80;
+        const qty=(parseFloat(item.quantity)||0);
+        const qtyFmt=qty>=1000
+          ?qty.toLocaleString('en-US',{maximumFractionDigits:1})
+          :qty.toLocaleString('en-US',{maximumFractionDigits:3});
+        const name=pcEscape(boqCleanName(item.name)||'—');
+        const type=boqCleanName(item.category||'');
+        const statusHtml=item.status==='confirmed'
+          ?'<span class="boq-m3-st-ok">مؤكد</span>'
+          :item.status==='review'
+          ?'<span class="boq-m3-st-rev">مراجعة</span>'
+          :'<span class="boq-m3-st-unc">غير محدد</span>';
+        const metaParts=[];
+        if(type)metaParts.push(pcEscape(type));
+        metaParts.push('دقة '+conf.toLocaleString('en-US')+' بالمئة');
+        metaParts.push(statusHtml);
+        return`<div class="boq-m3-row"><div class="boq-m3-info"><div class="boq-m3-name">${name}</div><div class="boq-m3-meta">${metaParts.join(' ')}</div></div><div class="boq-m3-qty"><div class="boq-m3-qtyval">${qtyFmt}</div><div class="boq-m3-unit">${pcEscape(qsUnitName(item.unit))}</div></div></div>`;
+      }).join('');
+      cb.innerHTML=`<div class="boq-m3-card">${rowsHtml}</div><div class="boq-m3-total"><span>المجموع</span><span>${total.toLocaleString('en-US')} بنود</span></div>`;
+    }
   }
 
   // Pagination V2
@@ -21438,6 +21451,27 @@ div.result-box .result-table .section-sep td,div.result-box .result-table .secti
 @media(max-width:560px){
   .qs-clean-main{flex-wrap:wrap}
   .qs-clean-qty{margin-right:auto}
+}
+/* BOQ results — Model 3 card (approved mockup): one white card with one row
+   per item (name + meta line right, big gold qty + unit left), hairline
+   dividers, gold total bar below. Rendered by boqRenderItems() cards view.
+   Presentation only — no data changed. */
+#boqResultsSection .boq-m3-card{background:#fff;border:1px solid #fde68a;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(180,83,9,.08)}
+#boqResultsSection .boq-m3-row{display:flex;align-items:center;gap:14px;padding:14px 16px}
+#boqResultsSection .boq-m3-row+.boq-m3-row{border-top:1px solid #f5f0e6}
+#boqResultsSection .boq-m3-info{flex:1;min-width:0;text-align:right}
+#boqResultsSection .boq-m3-name{font-size:15px;font-weight:800;color:#0d1b2e;line-height:1.4}
+#boqResultsSection .boq-m3-meta{font-size:11px;color:#a8a29e;margin-top:4px;line-height:1.5}
+#boqResultsSection .boq-m3-st-ok{color:#1db87a;font-weight:700}
+#boqResultsSection .boq-m3-st-rev{color:#78716c;font-weight:700}
+#boqResultsSection .boq-m3-st-unc{color:#e03e3e;font-weight:700}
+#boqResultsSection .boq-m3-qty{flex-shrink:0;text-align:left;direction:ltr}
+#boqResultsSection .boq-m3-qtyval{font-size:30px;font-weight:900;color:#b45309;line-height:1.1}
+#boqResultsSection .boq-m3-unit{font-size:12px;color:#a8a29e;text-align:left;margin-top:2px}
+#boqResultsSection .boq-m3-total{margin-top:10px;background:linear-gradient(90deg,#f6c453,#e8a020,#b45309);border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-weight:800;font-size:14px}
+@media(max-width:560px){
+  #boqResultsSection .boq-m3-qtyval{font-size:24px}
+  #boqResultsSection .boq-m3-name{font-size:14px}
 }
 /* ===== END QS RESULTS CLEAN LIST (Model 3) ===== */
 /* ===== END QS RESULTS GOLD DESIGN ===== */
