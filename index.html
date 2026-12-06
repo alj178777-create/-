@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.25 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.26 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.25) ▼
-const QS_APP_VERSION = '25.25';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.26) ▼
+const QS_APP_VERSION = '25.26';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -6367,6 +6367,17 @@ function renderResult(containerId, rows, title, elementKey) {
   if (diagram) {
     html += `<div class="diagram-wrap">${diagram}</div>`;
   }
+  // QS gold design: hero quantity — the headline total weight (display only)
+  const _heroRow = rows.filter(r=>!r.sep).reverse().find(r=>String(r.label||'').includes('الوزن بالطن'))
+    || rows.filter(r=>!r.sep).reverse().find(r=>String(r.label||'').includes('الوزن مع الهدر'));
+  if (_heroRow) {
+    html += `<div class="qs-res-hero" style="margin-bottom:14px">
+      <div class="qs-res-hero-lbl">${_heroRow.label}</div>
+      <div class="qs-res-qty">${_heroRow.value}</div>
+      <span class="qs-res-unit-pill">${_heroRow.unit||'—'}</span>
+      <div class="qs-res-unit-name">${qsUnitName(_heroRow.unit)}</div>
+    </div>`;
+  }
   html += `<table class="result-table">
       <thead><tr><th>البيان</th><th>القيمة</th><th>الوحدة</th></tr></thead>
       <tbody>`;
@@ -9483,7 +9494,7 @@ let boqDxfDigest='';      // ملخص هندسي دقيق مستخرج من DXF
 let boqDwgText='';        // نص مستخرج من DWG (احتياطي)
 let boqItems=[];let boqCurrentPage=1;let boqPageSize=10;
 let boqLastExtractAt=0; // وقت اكتمال آخر استخراج BOQ (ms) — لعرض «آخر تحديث» الحقيقي بدل قيمة عشوائية
-let boqFilterCat='all';let boqFilterStatus='all';let boqViewMode='table';
+let boqFilterCat='all';let boqFilterStatus='all';let boqViewMode='cards';
 
 function renderAIBOQ(){
   return`
@@ -9791,6 +9802,106 @@ function renderAIBOQ(){
       .boq-table th,.boq-table td{padding:8px 8px!important}
     }
     /* ===== END FIX ===== */
+    /* ===== BOQ RESULTS — GOLD PREMIUM DESIGN (mockup 3, chosen by user) ===== */
+    /* Light warm results area scoped to BOQ only — the app stays dark */
+    #boqResultsSection{background:#fdfbf7!important;color:#1c1917;border:1px solid #fde68a!important;border-radius:16px;padding:16px}
+    #boqResultsSection .boq-filter-bar{background:#fff;border:1px solid #fde68a}
+    #boqResultsSection .boq-filter-sel{background:#fff;color:#1c1917;border:1px solid #e7e5e4}
+    #boqResultsSection .boq-filter-date-grp{background:#fff;border:1px solid #e7e5e4}
+    #boqResultsSection .boq-filter-date-grp i,#boqResultsSection .boq-filter-search-grp i,#boqResultsSection .boq-filter-sep{color:#a8a29e}
+    #boqResultsSection .boq-filter-date-grp input{color:#1c1917}
+    #boqResultsSection .boq-filter-search-grp{background:#fff;border:1px solid #e7e5e4}
+    #boqResultsSection .boq-filter-search-grp input{color:#1c1917}
+    #boqResultsSection .boq-filter-search-grp input::placeholder{color:#a8a29e}
+    #boqResultsSection .boq-per-page-grp{color:#78716c}
+    #boqResultsSection .boq-per-page-sel{background:#fff;color:#1c1917;border:1px solid #e7e5e4}
+    /* Gold hero header (stats row) */
+    #boqStatsRow.boq-stats-row-v2{background:linear-gradient(135deg,#78350f,#b45309);border-radius:20px;padding:22px 20px;margin:0 0 14px;grid-template-columns:repeat(4,1fr)}
+    @media(max-width:900px){#boqStatsRow.boq-stats-row-v2{grid-template-columns:repeat(2,1fr)}}
+    #boqStatsRow .boq-gold-hero-head{grid-column:1/-1}
+    #boqStatsRow .boq-gold-hero-head h2{color:#fff;font-size:20px;font-weight:800;margin:0 0 6px}
+    #boqStatsRow .boq-gold-hero-meta{color:rgba(255,255,255,.9);font-size:12px;line-height:1.9}
+    #boqStatsRow .boq-sv2{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:12px}
+    #boqStatsRow .boq-sv2::after{display:none}
+    #boqStatsRow .boq-sv2:hover{border-color:rgba(255,255,255,.4);transform:none}
+    #boqStatsRow .boq-sv2-icon{background:rgba(255,255,255,.16);color:#fff}
+    #boqStatsRow .boq-sv2-lbl{color:rgba(255,255,255,.85)}
+    #boqStatsRow .boq-sv2-val{color:#fff}
+    #boqStatsRow .boq-sv2-sub{color:rgba(255,255,255,.75)}
+    #boqStatsRow .boq-sv2-progress{background:rgba(255,255,255,.25)}
+    #boqStatsRow .boq-sv2-progress-fill{background:#fde68a}
+    /* Item cards — white, gold top border */
+    #boqResultsSection .boq-item-card{background:#fff;border:1px solid #fde68a;border-top:4px solid #d97706;border-radius:16px;box-shadow:0 2px 8px rgba(180,83,9,.08)}
+    #boqResultsSection .boq-item-card:hover{border-color:#f59e0b;box-shadow:0 8px 24px rgba(180,83,9,.15)}
+    #boqResultsSection .boq-item-card .card-top-strip{background:linear-gradient(90deg,#d97706,#fbbf24)}
+    #boqResultsSection .boq-item-card .card-icon-box{background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.25);color:#b45309}
+    #boqResultsSection .boq-item-card .card-item-num{color:#a8a29e}
+    #boqResultsSection .boq-item-card .card-item-name{color:#78350f}
+    #boqResultsSection .boq-item-card .card-status-badge.st-ok{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+    #boqResultsSection .boq-item-card .card-status-badge.st-warn{background:#ffedd5;color:#9a3412;border:1px solid #fed7aa}
+    #boqResultsSection .boq-item-card .card-status-badge.st-err{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+    #boqResultsSection .boq-item-card .card-desc{background:#fafaf9;border:1px dashed #d6d3d1;border-radius:8px;padding:8px 10px;margin:0 14px 10px;font-family:monospace;direction:ltr;text-align:left;color:#78716c;font-size:12px}
+    #boqResultsSection .boq-item-card .card-qty-zone{border-bottom:1px solid #f5f5f4}
+    #boqResultsSection .boq-item-card .card-qty-main{background:#fffbeb;border:1px solid #fde68a}
+    #boqResultsSection .boq-item-card .card-qty-label{color:#a8a29e}
+    #boqResultsSection .boq-item-card .card-qty-value{color:#b45309}
+    #boqResultsSection .boq-item-card .card-qty-unit{color:#a8a29e}
+    #boqResultsSection .boq-item-card .card-detail-row{background:#fafaf9;border:1px solid #e7e5e4}
+    #boqResultsSection .boq-item-card .cd-label{color:#a8a29e}
+    #boqResultsSection .boq-item-card .cd-value{color:#1c1917!important}
+    #boqResultsSection .boq-item-card .card-conf-row{border-bottom:1px solid #f5f5f4}
+    #boqResultsSection .boq-item-card .card-conf-label{color:#a8a29e}
+    #boqResultsSection .boq-item-card .card-conf-track{background:#f5f5f4}
+    #boqResultsSection .boq-item-card .card-conf-fill{background:linear-gradient(90deg,#d97706,#fbbf24)!important}
+    #boqResultsSection .boq-item-card .card-conf-pct{color:#b45309!important}
+    #boqResultsSection .boq-item-card .card-tag-cat{background:rgba(217,119,6,.1);color:#b45309;border:1px solid rgba(217,119,6,.25)}
+    #boqResultsSection .boq-item-card .card-tag-code{background:rgba(180,83,9,.08);color:#92400e;border:1px solid rgba(180,83,9,.2)}
+    /* Table — light gold */
+    #boqResultsSection .boq-table th{background:linear-gradient(135deg,#78350f,#b45309);color:#fff;border-bottom:none}
+    #boqResultsSection .boq-table td{border-bottom:1px solid #fef3c7;color:#1c1917}
+    #boqResultsSection .boq-table tr:nth-child(even) td{background:#fffdf5}
+    #boqResultsSection .status-complete-v2{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+    #boqResultsSection .status-incomplete-v2{background:#ffedd5;color:#9a3412;border:1px solid #fed7aa}
+    #boqResultsSection .progress-v2-track{background:#f5f5f4}
+    #boqResultsSection .progress-v2-fill{background:linear-gradient(90deg,#d97706,#fbbf24)!important}
+    #boqResultsSection .note-tag{color:#78716c}
+    #boqResultsSection .note-tag.warn{color:#b45309}
+    #boqResultsSection .note-tag.err{color:#b91c1c}
+    /* Pagination + export */
+    #boqResultsSection .boq-page-btn-v2{border:1px solid #e7e5e4;color:#78716c;background:#fff}
+    #boqResultsSection .boq-page-btn-v2.active{background:#b45309;color:#fff;border-color:#b45309}
+    #boqResultsSection .boq-page-btn-v2:hover:not(.active){border-color:#b45309;color:#b45309}
+    #boqResultsSection .boq-page-info{color:#78716c}
+    #boqResultsSection .boq-page-dots{color:#a8a29e}
+    /* Bottom cards: donut + summary */
+    #boqResultsSection .boq-bottom-card{background:#fffdf9;border:1px solid #fde68a}
+    #boqResultsSection .boq-bottom-card h4{color:#78350f}
+    #boqResultsSection .boq-legend-v2-lbl{color:#1c1917}
+    #boqResultsSection .boq-legend-v2-cnt{color:#a8a29e}
+    #boqResultsSection .boq-legend-v2-pct{color:#78350f}
+    #boqResultsSection .boq-sum-row{border-bottom:1px solid #fef3c7}
+    #boqResultsSection .boq-sum-lbl{color:#78716c}
+    #boqResultsSection .boq-sum-val{color:#1c1917}
+    #boqResultsSection .boq-sum-val.green{color:#b45309}
+    #boqResultsSection .boq-sum-val.time-val{color:#78716c}
+    #boqResultsSection .boq-bar-track{background:#f5f5f4}
+    #boqResultsSection .boq-bar-lbl{color:#78716c}
+    #boqResultsSection .boq-bar-val{color:#1c1917}
+    /* AI notes — amber missing-data box + gold ok box */
+    #boqResultsSection .boq-gold-notes{margin:14px 0}
+    #boqResultsSection .boq-ai-note{background:#fffbeb;border:1px solid #fcd34d;border-right:4px solid #d97706;border-radius:14px;padding:13px 15px;font-size:12.5px;line-height:1.9;color:#78350f}
+    #boqResultsSection .boq-ai-note.ok{background:#fef3c7;border-color:#fde68a;border-right-color:#b45309;color:#92400e}
+    #boqResultsSection .boq-ai-note.err{background:#fef2f2;border-color:#fecaca;border-right-color:#dc2626;color:#991b1b}
+    /* AI summary banner — dark box with gold text (sits above the section) */
+    #boqSummaryBanner{background:#1c1917!important;color:#fde68a!important;border:1px solid #78350f!important;border-radius:14px!important;padding:14px 16px!important;font-size:13px!important;line-height:1.9!important}
+    #boqSummaryBanner strong{color:#fff}
+    #boqSummaryBanner i{color:#fbbf24!important}
+    /* ===== BOQ QUANTITY — MODEL 2 BIG NUMBER ===== */
+    #boqResultsSection .boq-item-card .card-qty-main{text-align:center}
+    #boqResultsSection .boq-qty-num{font-size:44px;font-weight:900;color:#b45309;line-height:1;direction:ltr;font-variant-numeric:tabular-nums}
+    #boqResultsSection .boq-qty-pill{display:inline-block;background:#b45309;color:#fff;font-size:13px;font-weight:800;padding:4px 14px;border-radius:20px;margin-top:6px}
+    #boqResultsSection .boq-qty-name{font-size:11px;color:#a8a29e;margin-top:4px}
+    /* ===== END BOQ GOLD DESIGN ===== */
     .boq-bottom-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}
     .boq-bottom-card h4{font-size:14px;font-weight:700;color:var(--tx);margin-bottom:16px}
     .boq-donut-v2-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
@@ -10195,6 +10306,10 @@ function renderAIBOQ(){
 
     <!-- STATS ROW V2 -->
     <div class="boq-stats-row-v2" id="boqStatsRow" style="display:none">
+      <div class="boq-gold-hero-head">
+        <h2>🏗️ نتائج قراءة BOQ بالذكاء</h2>
+        <div class="boq-gold-hero-meta">🕐 آخر تحديث: <span id="boqHeroTime">—</span> &nbsp;•&nbsp; <span id="boqHeroFile"></span></div>
+      </div>
       <div class="boq-sv2" style="--bs-clr:#3b82f6;--bs-bg:rgba(59,130,246,.12)">
         <div class="boq-sv2-icon"><i class="fas fa-list-ol"></i></div>
         <div class="boq-sv2-body">
@@ -10256,7 +10371,7 @@ function renderAIBOQ(){
       </div>
 
       <!-- Table View -->
-      <div id="boqTableView">
+      <div id="boqTableView" style="display:none">
         <div class="boq-table-wrap">
           <table class="boq-table">
             <thead><tr>
@@ -10276,7 +10391,7 @@ function renderAIBOQ(){
       </div>
 
       <!-- Cards View -->
-      <div id="boqCardsView" style="display:none">
+      <div id="boqCardsView">
         <div class="boq-card-grid" id="boqCardsBody"></div>
       </div>
 
@@ -10303,6 +10418,9 @@ function renderAIBOQ(){
         <button class="boq-export-btn exp-word" onclick="boqExportWord()"><i class="fas fa-file-word"></i>Word</button>
         <button class="boq-export-btn exp-print" onclick="window.print()"><i class="fas fa-print"></i>طباعة</button>
       </div>
+
+      <!-- AI notes: missing-data warn + AI notes (gold design) -->
+      <div id="boqAINotes" class="boq-gold-notes"></div>
 
       <!-- Bottom 2-col: Donut + Summary -->
       <div class="boq-bottom-row">
@@ -13403,6 +13521,11 @@ function boqGetFiltered(){
 
 function boqFilterItems(){boqCurrentPage=1;boqRenderItems();}
 
+// BOQ unit display names (Arabic) — display only; the stored unit value is unchanged
+// Shared by ALL result displays via qsUnitName()
+const BOQ_UNIT_NAMES={'م³':'متر مكعب','م²':'متر مربع','م':'متر','م.ط':'متر طولي','كيس':'كيس','عدد':'عدد','طن':'طن','كغ':'كيلوغرام','قطعة':'قطعة','لتر':'لتر','يوم':'يوم','طابوقة':'طابوقة','سيارة':'سيارة','مم':'ملم','سم':'سم','شوال':'شوال','ساعة':'ساعة','دقيقة':'دقيقة','شاحنة':'شاحنة','قضيب':'قضيب','لوح':'لوح','جالون':'جالون','ألف':'ألف','مم²/م':'ملم²/م','م²/م':'متر مربع/متر','د.ع':'دينار عراقي'};
+function boqUnitName(u){return BOQ_UNIT_NAMES[u]||u||'—';}
+function qsUnitName(u){return boqUnitName(u);}
 function boqRenderItems(){
   const filtered=boqGetFiltered();
   const total=filtered.length;
@@ -13419,10 +13542,10 @@ function boqRenderItems(){
       // Status mapping to new labels
       const isComplete=item.status==='confirmed';
       const statusBadge=isComplete
-        ?`<span class="status-complete-v2">مكتمل</span>`
-        :`<span class="status-incomplete-v2">غير مكتمل</span>`;
+        ?`<span class="status-complete-v2">مؤكد</span>`
+        :`<span class="status-incomplete-v2">مراجعة</span>`;
       // Progress bar color
-      const progColor=conf>=85?'#1db87a':conf>=60?'#d97706':'#e03e3e';
+      const progColor=conf>=85?'#b45309':conf>=60?'#d97706':'#e03e3e';
       // Notes
       let note='—';let noteClass='note-tag';
       if(item.status==='review'&&conf<70){note='بيانات ناقصة';noteClass='note-tag warn';}
@@ -13443,17 +13566,19 @@ function boqRenderItems(){
               <i class="fas ${catIcons[item.category]||'fa-layer-group'}"></i>
             </div>
             <div>
-              <div style="font-weight:700;color:var(--tx);font-size:12px;line-height:1.2">${itemCode}</div>
+              <div style="font-weight:700;color:#1c1917;font-size:12px;line-height:1.2">${itemCode}</div>
               <div style="font-size:9.5px;color:${catColor};margin-top:1px;font-weight:600">${item.category||''}</div>
             </div>
           </div>
         </td>
-        <td style="color:var(--tm);font-size:11px;max-width:160px;line-height:1.5">${item.description||item.name||'—'}</td>
+        <td style="color:#78716c;font-size:11px;max-width:160px;line-height:1.5">${item.description||item.name||'—'}</td>
         <td style="text-align:center">
           <span style="background:rgba(${catRgb2},.12);border:1px solid rgba(${catRgb2},.2);border-radius:6px;padding:3px 9px;font-weight:700;color:${catColor};font-size:11px">${item.unit||'—'}</span>
         </td>
         <td style="text-align:center">
-          <div style="font-size:16px;font-weight:900;color:#e2eaf6;line-height:1;direction:ltr;font-variant-numeric:tabular-nums">${(parseFloat(item.quantity)||0).toLocaleString('ar-IQ',{maximumFractionDigits:2})}</div>
+          <div style="font-size:22px;font-weight:900;color:#b45309;line-height:1;direction:ltr;font-variant-numeric:tabular-nums">${(parseFloat(item.quantity)||0).toLocaleString('ar-IQ',{maximumFractionDigits:2})}</div>
+          <div style="display:inline-block;background:#b45309;color:#fff;font-size:11px;font-weight:800;padding:2px 10px;border-radius:20px;margin-top:4px">${item.unit||'—'}</div>
+          <div style="font-size:10px;color:#a8a29e;margin-top:2px">${boqUnitName(item.unit)}</div>
         </td>
         <td>${statusBadge}</td>
         <td>
@@ -13489,11 +13614,11 @@ function boqRenderItems(){
       const icon=catIcons[item.category]||'fa-layer-group';
       const catRgb=catRgbMap[item.category]||'232,160,32';
       const conf=item.confidence||80;
-      const progColor=conf>=85?'#1db87a':conf>=60?'#f59e0b':'#f87171';
+      const progColor=conf>=85?'#b45309':conf>=60?'#d97706':'#e03e3e';
       const isOk=item.status==='confirmed';
       const isWarn=item.status==='review';
       const statusClass=isOk?'st-ok':isWarn?'st-warn':'st-err';
-      const statusText=isOk?'✓ مكتمل':isWarn?'⚠ مراجعة':'✗ ناقص';
+      const statusText=isOk?'✓ مؤكد':isWarn?'⚠ مراجعة':'✗ ناقص';
       const statusIcon=isOk?'fa-check-circle':isWarn?'fa-exclamation-circle':'fa-times-circle';
       const qty=(parseFloat(item.quantity)||0);
       const qtyFmt=qty>=1000
@@ -13521,10 +13646,11 @@ function boqRenderItems(){
         <div class="card-desc">${item.description||item.name||'لا يوجد وصف'}</div>
         <!-- منطقة الكمية -->
         <div class="card-qty-zone">
-          <div class="card-qty-main">
+          <div class="card-qty-main boq-qtybox">
             <div class="card-qty-label">الكمية الإجمالية</div>
-            <div class="card-qty-value">${qtyFmt}</div>
-            <div class="card-qty-unit">${item.unit||'—'}</div>
+            <div class="boq-qty-num">${qtyFmt}</div>
+            <div class="boq-qty-pill">${item.unit||'—'}</div>
+            <div class="boq-qty-name">${boqUnitName(item.unit)}</div>
           </div>
           <div class="card-qty-details">
             <div class="card-detail-row">
@@ -13537,7 +13663,7 @@ function boqRenderItems(){
             </div>
             <div class="card-detail-row">
               <span class="cd-label"><i class="fas fa-sticky-note" style="font-size:8px;margin-left:3px"></i>ملاحظة</span>
-              <span class="cd-value" style="font-size:10px;color:${isOk?'#1db87a':isWarn?'#f59e0b':'#f87171'}">${noteText}</span>
+              <span class="cd-value" style="font-size:10px;color:${isOk?'#b45309':isWarn?'#d97706':'#e03e3e'}">${noteText}</span>
             </div>
           </div>
         </div>
@@ -13596,10 +13722,10 @@ function boqDrawDonut(accuracy,confirmed,review,unclear){
   const missing=Math.max(0,unclear);
   const unknown=Math.max(0,boqItems.length-confirmed-review-unclear);
   const data=[
-    {val:confirmed, color:'#1db87a', label:'مكتمل'},
-    {val:review,    color:'#e03e3e', label:'غير مكتمل'},
-    {val:missing,   color:'#d97706', label:'مفقود'},
-    {val:unknown,   color:'#6b7280', label:'غير محدد'}
+    {val:confirmed, color:'#b45309', label:'مكتمل'},
+    {val:review,    color:'#d97706', label:'غير مكتمل'},
+    {val:missing,   color:'#92400e', label:'مفقود'},
+    {val:unknown,   color:'#a8a29e', label:'غير محدد'}
   ].filter(d=>d.val>0);
   const totalItems=boqItems.length||1;
   const circ=2*Math.PI*r;
@@ -13612,8 +13738,8 @@ function boqDrawDonut(accuracy,confirmed,review,unclear){
     offset+=dash;
   }
   svg.innerHTML=paths
-    +`<text x="${cx}" y="${cy-4}" text-anchor="middle" dominant-baseline="middle" fill="#e2eaf6" font-size="22" font-weight="900" font-family="Cairo,sans-serif">${totalItems}</text>`
-    +`<text x="${cx}" y="${cy+14}" text-anchor="middle" fill="#6b85a3" font-size="10" font-family="Cairo,sans-serif">بند</text>`;
+    +`<text x="${cx}" y="${cy-4}" text-anchor="middle" dominant-baseline="middle" fill="#78350f" font-size="22" font-weight="900" font-family="Cairo,sans-serif">${totalItems}</text>`
+    +`<text x="${cx}" y="${cy+14}" text-anchor="middle" fill="#a8a29e" font-size="10" font-family="Cairo,sans-serif">بند</text>`;
 
   const leg=document.getElementById('boqDonutLegend');
   if(leg){
@@ -13673,6 +13799,8 @@ function boqDrawQuickStats(totalQty,accuracy){
   const avgConf=boqItems.length?Math.round(boqItems.reduce((s,x)=>s+(x.confidence||80),0)/boqItems.length):0;
   const _t=boqLastExtractAt?new Date(boqLastExtractAt):new Date();
   const timeStr=(Date.now()-_t.getTime()<60000)?'الآن':_t.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'});
+  const _ht=document.getElementById('boqHeroTime');if(_ht)_ht.textContent=timeStr;
+  const _hf=document.getElementById('boqHeroFile');if(_hf)_hf.textContent=(typeof boqFileName!=='undefined'&&boqFileName)?('الملف: '+boqFileName):'';
   el.innerHTML=`
     <div class="boq-sum-row">
       <span class="boq-sum-lbl">إجمالي الكميات</span>
@@ -16623,15 +16751,15 @@ function renderFinalResults() {
         <p style="font-size:11px;margin-top:8px">ابدأ بإجراء حسابات في أقسام: الكونكريت، الحفريات، الطابوق...</p>
       </div>` : `
       <div style="overflow-x:auto">
-      <table style="font-size:12px">
+      <table class="qs-res-table" style="font-size:12px">
         <thead><tr><th>#</th><th>القسم</th><th>العنصر</th><th>القيمة</th><th>الوحدة</th><th>التاريخ</th></tr></thead>
         <tbody>
           ${calcSummary.map((r, i) => `<tr>
             <td>${i + 1}</td>
             <td><span class="badge badge-new" style="background:rgba(232,160,32,.2);color:var(--acl)">${r.section}</span></td>
             <td style="font-weight:600">${r.label}</td>
-            <td style="color:var(--acc);font-weight:700">${r.value}</td>
-            <td style="color:var(--tm)">${r.unit}</td>
+            <td><span class="qs-res-qty-sm">${r.value}</span></td>
+            <td><span class="qs-res-unit-pill">${r.unit}</span></td>
             <td style="font-size:10px;color:var(--tm)">${r.date || '—'}</td>
           </tr>`).join('')}
         </tbody>
@@ -16647,7 +16775,7 @@ function renderFinalResults() {
         <p>لا توجد نتائج مخططات بعد</p>
         <p style="font-size:11px;margin-top:8px">استخدم <strong>قراءة المخططات AI</strong> لاستخراج النتائج</p>
       </div>` : allResults.map((res, idx) => `
-      <div style="background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:12px">
+      <div class="qs-res-card" style="margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div>
             <div style="font-size:13px;font-weight:700;color:var(--acl)">${res.source} — مقياس 1:${res.scale}</div>
@@ -16656,14 +16784,14 @@ function renderFinalResults() {
           <button onclick="deleteFinalResult(${res.id})" style="background:none;border:none;color:var(--err);cursor:pointer;font-size:14px"><i class="fas fa-trash"></i></button>
         </div>
         <div style="font-size:11px;color:var(--tm);margin-bottom:8px">${res.summary || ''}</div>
-        <table style="font-size:11px">
+        <table class="qs-res-table" style="font-size:11px">
           <thead><tr><th>الفئة</th><th>العنصر</th><th>القيمة</th><th>الوحدة</th><th>ملاحظات</th></tr></thead>
           <tbody>
             ${(res.rows || []).map(row => `<tr>
               <td><span class="badge badge-new" style="background:rgba(59,130,246,.15);color:#60a5fa">${row.category}</span></td>
               <td style="font-weight:600">${row.item}</td>
-              <td style="color:var(--acc);font-weight:700">${row.value}</td>
-              <td style="color:var(--tm)">${row.unit}</td>
+              <td><span class="qs-res-qty-sm">${row.value}</span></td>
+              <td><span class="qs-res-unit-pill">${row.unit}</span></td>
               <td style="font-size:10px;color:var(--tm)">${row.notes || ''}</td>
             </tr>`).join('')}
           </tbody>
@@ -16674,17 +16802,17 @@ function renderFinalResults() {
 
     <div id="finalTab_summary" style="display:none">
       <div class="grid-3" style="margin-bottom:16px">
-        <div style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);border-radius:10px;padding:18px;text-align:center">
-          <div style="font-size:28px;font-weight:900;color:var(--acc)">${calcSummary.length}</div>
-          <div style="font-size:11px;color:var(--tm)">إجمالي الحسابات</div>
+        <div class="qs-res-stat">
+          <div class="qs-res-stat-num">${calcSummary.length}</div>
+          <div class="qs-res-stat-lbl">إجمالي الحسابات</div>
         </div>
-        <div style="background:rgba(29,184,122,.08);border:1px solid rgba(29,184,122,.2);border-radius:10px;padding:18px;text-align:center">
-          <div style="font-size:28px;font-weight:900;color:var(--ok)">${allResults.length}</div>
-          <div style="font-size:11px;color:var(--tm)">تحليلات المخططات</div>
+        <div class="qs-res-stat">
+          <div class="qs-res-stat-num">${allResults.length}</div>
+          <div class="qs-res-stat-lbl">تحليلات المخططات</div>
         </div>
-        <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:18px;text-align:center">
-          <div style="font-size:28px;font-weight:900;color:#60a5fa">${calcSummary.length + allResults.reduce((s,r)=>s+(r.rows||[]).length,0)}</div>
-          <div style="font-size:11px;color:var(--tm)">إجمالي السجلات</div>
+        <div class="qs-res-stat">
+          <div class="qs-res-stat-num">${calcSummary.length + allResults.reduce((s,r)=>s+(r.rows||[]).length,0)}</div>
+          <div class="qs-res-stat-lbl">إجمالي السجلات</div>
         </div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -19696,21 +19824,21 @@ function renderWarehouseInventory(){
       <h4 style="margin:0">رصيد المواد الحالي (${items.length})</h4>
       <button class="btn btn-ghost btn-sm" onclick="whExportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
     </div>
-    <table class="result-table"><thead><tr><th>المادة</th><th>الوحدة</th><th>الرصيد</th><th>الحالة</th><th></th></tr></thead><tbody>
+    <table class="result-table qs-res-table"><thead><tr><th>المادة</th><th>الوحدة</th><th>الرصيد</th><th>الحالة</th><th></th></tr></thead><tbody>
       ${items.length? items.map(it=>{
         const bal = whBalance(it.id);
         const low = it.min && bal <= +it.min;
-        return `<tr><td>${it.name}</td><td>${it.unit}</td><td><strong>${bal}</strong></td>
+        return `<tr><td>${it.name}</td><td><span class="qs-res-unit-pill">${it.unit}</span></td><td><span class="qs-res-qty-sm">${bal}</span></td>
           <td>${low?'<span style="color:var(--err)"><i class="fas fa-exclamation-triangle"></i> منخفض</span>':'<span style="color:var(--ok)">طبيعي</span>'}</td>
           <td><button class="btn btn-ghost btn-sm" onclick="whDeleteItem('${it.id}')"><i class="fas fa-trash"></i></button></td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--tm)">لا توجد مواد مسجلة</td></tr>'}
     </tbody></table>
 
     <h4 style="margin-top:18px">آخر الحركات</h4>
-    <table class="result-table"><thead><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>
+    <table class="result-table qs-res-table"><thead><tr><th>التاريخ</th><th>المادة</th><th>النوع</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>
       ${tx.length? tx.map(t=>{
         const it = items.find(i=>i.id===t.itemId);
-        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td>${qsRound2(t.qty)}</td><td>${t.note||'—'}</td></tr>`;
+        return `<tr><td>${_fmtDate(t.date)}</td><td>${it?it.name:'—'}</td><td>${t.type==='in'?'📥 وارد':'📤 صادر'}</td><td class="qs-res-qty-sm">${qsRound2(t.qty)}</td><td>${t.note||'—'}</td></tr>`;
       }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--tm)">لا توجد حركات بعد</td></tr>'}
     </tbody></table>
   </div>`;
@@ -20048,9 +20176,9 @@ function qsCostRenderRows(lines){
       '<td>' + (i + 1) + '</td>' +
       '<td style="font-weight:600">' + pcEscape(r.item) + (r.price <= 0 ? ' <span style="color:var(--err);font-size:10px">— بدون سعر</span>' : '') + '</td>' +
       '<td><input type="number" min="0" step="any" value="' + r.qty + '" style="width:90px" onchange="qsCostSetQty(\'' + r.id + '\', this.value)"></td>' +
-      '<td>' + pcEscape(r.unit) + '</td>' +
+      '<td><span class="qs-res-unit-pill">' + pcEscape(r.unit) + '</span></td>' +
       '<td><input type="number" min="0" step="any" value="' + r.price + '" style="width:110px" onchange="qsCostSetPrice(\'' + r.id + '\', this.value)"></td>' +
-      '<td style="color:var(--acc);font-weight:700">' + r.total.toLocaleString('ar-IQ') + '</td>' +
+      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.total.toLocaleString('ar-IQ') + '</td>' +
       '<td><button class="btn btn-ghost btn-sm" onclick="qsCostDeleteLine(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
     '</tr>';
   }).join('');
@@ -20141,10 +20269,15 @@ function renderCostEstimate(){
     <hr style="margin:16px 0;border-color:var(--bd2)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h4 style="margin:0">بنود الكلفة (<span id="qsCostCount">${t.count}</span>)</h4>
-      <div style="font-size:13px">المجموع الكلي: <strong id="qsCostGrand" style="color:var(--acc);font-size:16px">${t.grandTotal.toLocaleString('ar-IQ')} د.ع</strong></div>
+    </div>
+    <div class="qs-res-hero">
+      <div class="qs-res-hero-lbl">المجموع الكلي</div>
+      <div class="qs-res-qty" id="qsCostGrand">${t.grandTotal.toLocaleString('ar-IQ')} د.ع</div>
+      <span class="qs-res-unit-pill">د.ع</span>
+      <div class="qs-res-unit-name">دينار عراقي</div>
     </div>
     <div style="overflow-x:auto">
-    <table class="result-table"><thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة (د.ع)</th><th>المجموع (د.ع)</th><th></th></tr></thead>
+    <table class="result-table qs-res-table"><thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة (د.ع)</th><th>المجموع (د.ع)</th><th></th></tr></thead>
     <tbody id="qsCostBody">${qsCostRenderRows(lines)}</tbody></table>
     </div>
     <div style="font-size:11px;color:var(--tm);margin-top:10px;line-height:1.8">تُحفظ البنود على هذا الجهاز فقط. عدّل الكمية أو سعر الوحدة مباشرة من الجدول. الاستيراد يطابق بنود النواتج مع مواد الأسعار تلقائياً (أسمنت، رمل، حصى، حديد، طابوق...) ويحوّل الوحدات عند الحاجة (كغ ← طن).</div>
@@ -20191,8 +20324,8 @@ function qsBbsRenderRows(lines){
       '<td>⌀' + r.diam + '</td>' +
       '<td>' + r.len + '</td>' +
       '<td>' + r.qty + '</td>' +
-      '<td style="color:var(--acc);font-weight:700">' + r.totalLen.toLocaleString('ar-IQ') + '</td>' +
-      '<td style="color:var(--acc);font-weight:700">' + r.weightKg.toLocaleString('ar-IQ') + '</td>' +
+      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.totalLen.toLocaleString('ar-IQ') + '</td>' +
+      '<td class="qs-res-qty-sm" style="color:var(--acc);font-weight:700">' + r.weightKg.toLocaleString('ar-IQ') + '</td>' +
       '<td><button class="btn btn-ghost btn-sm" onclick="qsBbsDelete(\'' + r.id + '\')"><i class="fas fa-trash"></i></button></td>' +
     '</tr>';
   }).join('');
@@ -20202,12 +20335,17 @@ function qsBbsRenderTotals(lines){
   if (!t.rows.length) return '';
   const perDiam = Object.keys(t.byDiam).sort((a, b) => a - b).map(function(d){
     const b = t.byDiam[d];
-    return '<div style="background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;text-align:center">'
-      + '<div style="font-size:15px;font-weight:900">⌀' + d + ' مم</div>'
-      + '<div style="font-size:11px;color:var(--tm);line-height:1.9">الطول: ' + b.len.toLocaleString('ar-IQ') + ' م<br>الوزن: ' + b.weight.toLocaleString('ar-IQ') + ' كغ<br>قضبان 12م: ' + b.bars12 + '</div></div>';
+    return '<div class="qs-res-stat" style="min-width:130px">'
+      + '<div class="qs-res-stat-num">⌀' + d + ' مم</div>'
+      + '<div style="font-size:11px;color:#78716c;line-height:1.9">الطول: <strong style="color:#b45309">' + b.len.toLocaleString('ar-IQ') + ' م</strong><br>الوزن: <strong style="color:#b45309">' + b.weight.toLocaleString('ar-IQ') + ' كغ</strong><br>قضبان 12م: ' + b.bars12 + '</div></div>';
   }).join('');
   return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' + perDiam + '</div>'
-    + '<div style="margin-top:12px;font-size:14px">الإجمالي: <strong style="color:var(--acc)">الطول ' + t.totalLen.toLocaleString('ar-IQ') + ' م — الوزن ' + t.totalWeight.toLocaleString('ar-IQ') + ' كغ (' + (t.totalWeight / 1000).toFixed(3) + ' طن)</strong></div>';
+    + '<div class="qs-res-hero" style="margin-top:14px">'
+    + '<div class="qs-res-hero-lbl">الإجمالي</div>'
+    + '<div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap">'
+    + '<div><div class="qs-res-qty">' + t.totalLen.toLocaleString('ar-IQ') + '</div><span class="qs-res-unit-pill">م</span><div class="qs-res-unit-name">متر — الطول الكلي</div></div>'
+    + '<div><div class="qs-res-qty">' + t.totalWeight.toLocaleString('ar-IQ') + '</div><span class="qs-res-unit-pill">كغ</span><div class="qs-res-unit-name">كيلوغرام — الوزن الكلي (' + (t.totalWeight / 1000).toFixed(3) + ' طن)</div></div>'
+    + '</div></div>';
 }
 function qsBbsRefresh(){
   const lines = qsBbsLoad();
@@ -20273,7 +20411,7 @@ function renderBBS(){
     <hr style="margin:16px 0;border-color:var(--bd2)">
     <h4 style="margin:0 0 8px">قصّات الحديد (<span id="qsBbsCount">${t.count}</span>)</h4>
     <div style="overflow-x:auto">
-    <table class="result-table"><thead><tr><th>#</th><th>العلامة</th><th>العنصر</th><th>القطر</th><th>طول القطع (م)</th><th>العدد</th><th>الطول الكلي (م)</th><th>الوزن (كغ)</th><th></th></tr></thead>
+    <table class="result-table qs-res-table"><thead><tr><th>#</th><th>العلامة</th><th>العنصر</th><th>القطر</th><th>طول القطع (م)</th><th>العدد</th><th>الطول الكلي (م)</th><th>الوزن (كغ)</th><th></th></tr></thead>
     <tbody id="qsBbsBody">${qsBbsRenderRows(lines)}</tbody></table>
     </div>
     <div id="qsBbsTotals">${qsBbsRenderTotals(lines)}</div>
@@ -21237,6 +21375,67 @@ body.qs-rail-on .sidebar{background:linear-gradient(180deg,#0d1120,#0a0e18)!impo
 .notification-badge{background:var(--warn)!important;color:#141414!important;font-weight:900!important}
 .preview-img{border-radius:14px!important;border:1px solid var(--bd)!important}
 #notifPanel{border-radius:18px!important;background:var(--card)!important;border:1px solid var(--bd)!important;box-shadow:0 24px 70px rgba(0,0,0,.6)!important;overflow:hidden}
+
+/* ===== QS RESULTS — GOLD DESIGN (all outputs) ===== */
+/* Same gold language as the BOQ results (mockup 3 + qty model 2), applied to
+   every results/output area. Scoped to result areas only — the app's global
+   dark theme, navigation and forms are untouched. Placed last so it wins
+   over the theme overrides above. Presentation only: no numbers changed. */
+
+/* --- Reusable gold result classes --- */
+.qs-res-hero{background:linear-gradient(135deg,#78350f,#b45309);border-radius:16px;padding:18px 20px;margin-bottom:14px;text-align:center;color:#fff}
+.qs-res-hero-lbl{font-size:12px;color:rgba(255,255,255,.85);margin-bottom:6px;font-weight:700}
+.qs-res-qty{font-size:44px;font-weight:900;color:#b45309;line-height:1.1;direction:ltr;font-variant-numeric:tabular-nums}
+.qs-res-hero .qs-res-qty{color:#fff}
+.qs-res-unit-pill{display:inline-block;background:#b45309;color:#fff;font-size:13px;font-weight:800;padding:4px 14px;border-radius:20px;white-space:nowrap}
+.qs-res-hero .qs-res-unit-pill{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4)}
+.qs-res-unit-name{font-size:11px;color:#a8a29e;margin-top:4px}
+.qs-res-hero .qs-res-unit-name{color:rgba(255,255,255,.8)}
+.qs-res-qty-sm{font-size:18px;font-weight:900;color:#b45309!important;direction:ltr;font-variant-numeric:tabular-nums}
+.qs-res-card{background:#fff;border:1px solid #fde68a;border-top:4px solid #d97706;border-radius:16px;padding:16px;color:#1c1917}
+.qs-res-stat{background:#fff!important;border:1px solid #fde68a!important;border-radius:14px!important;padding:16px!important;text-align:center;color:#1c1917}
+.qs-res-stat-num{font-size:28px;font-weight:900;color:#b45309!important;line-height:1.1}
+.qs-res-stat-lbl{font-size:11px;color:#78716c!important;margin-top:4px}
+
+/* --- All result boxes: light warm gold --- */
+div.result-box{background:#fdfbf7!important;color:#1c1917;border:1px solid #fde68a!important;border-radius:16px}
+div.result-box .result-label{color:#78716c}
+div.result-box .result-val{color:#b45309;font-weight:800}
+div.result-box .stat-card{background:#fff!important;border:1px solid #fde68a!important}
+div.result-box .stat-value{color:#b45309!important}
+div.result-box .stat-label{color:#78716c!important}
+
+/* --- All result tables: gold gradient header, light rows, gold quantities --- */
+table.result-table th,.qs-res-table th,.sd-table th,div.result-box table th{background:linear-gradient(135deg,#78350f,#b45309)!important;color:#fff!important;border-bottom:none!important}
+table.result-table td,.qs-res-table td,.sd-table td,div.result-box table td{border-bottom:1px solid #fef3c7!important;color:#1c1917}
+table.result-table tr:nth-child(even) td,.qs-res-table tr:nth-child(even) td,div.result-box table tr:nth-child(even) td{background:#fffdf5}
+div.result-box .result-table td.val{color:#b45309;font-weight:800}
+div.result-box .result-table .section-sep td,div.result-box .result-table .section-sep-rp td{background:#fef3c7!important;color:#92400e!important;font-weight:800}
+
+/* --- Structural dashboard (concrete / excavation / bricks / plaster / ceramic / formwork): light gold --- */
+.sd-wrap{background:#fdfbf7;border:1px solid #fde68a;border-radius:16px;padding:16px;color:#1c1917}
+.sd-wrap .sd-title{color:#78350f}
+.sd-wrap .sd-subtitle{color:#78716c}
+.sd-wrap .sd-stat{background:#fff!important;border:1px solid #fde68a!important;--sd-clr:#b45309!important}
+.sd-wrap .sd-stat-lbl{color:#78716c}
+.sd-wrap .sd-table-wrap{border-color:#fde68a!important;background:#fff}
+.sd-wrap .sd-qty{color:#b45309!important;font-size:20px;font-weight:900}
+.sd-wrap .sd-unit{display:inline-block;background:#b45309;color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px}
+.sd-wrap .sd-page-btn.active{background:#b45309!important;color:#fff!important;border-color:#b45309!important}
+.sd-wrap .sd-search{background:#fff!important;border-color:#e7e5e4!important}
+.sd-wrap .sd-search input{color:#1c1917}
+.sd-wrap .sd-search input::placeholder{color:#a8a29e}
+.sd-wrap .sd-foot-card{background:#fff!important;border:1px solid #fde68a!important;border-top:3px solid #b45309!important}
+.sd-wrap .sd-foot-val{color:#b45309!important}
+.sd-wrap .sd-foot-info h4{color:#78350f}
+.sd-wrap .sd-foot-sub{color:#78716c}
+
+/* --- Converter big result: light gold, big gold number --- */
+#calcBigResult{background:#fdfbf7!important;border:1px solid #fde68a!important;border-radius:16px!important}
+#calcBigResult #calcBR-to{font-size:44px!important;font-weight:900!important;color:#b45309!important}
+#calcBigResult #calcBR-unit{color:#78716c!important}
+#calcBigResult #calcBR-from{color:#78716c!important}
+/* ===== END QS RESULTS GOLD DESIGN ===== */
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════════
