@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.26 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.27 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -869,8 +869,8 @@ const AUTH_TICKER_ITEMS = [
 // ▼ إعدادات Firebase — لا تعدّل هذا السطر ▼
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
-// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.26) ▼
-const QS_APP_VERSION = '25.26';
+// ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.27) ▼
+const QS_APP_VERSION = '25.27';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -3545,7 +3545,7 @@ function renderConcrete(){
       <div class="field"><label>نوع العنصر الإنشائي</label>
         <select id="cElemType" onchange="updateConcreteAdvice();qsSaveConcreteInputs()">
           <option value="slab"${qsConcSel('cElemType','slab')}>بلاطة (Slab)</option>
-          <option value="beam"${qsConcSel('cElemType','beam')}>كمرة (Beam)</option>
+          <option value="beam"${qsConcSel('cElemType','beam')}>جسر (Beam)</option>
           <option value="column"${qsConcSel('cElemType','column')}>عمود (Column)</option>
           <option value="footing"${qsConcSel('cElemType','footing')}>قاعدة (Footing)</option>
           <option value="wall"${qsConcSel('cElemType','wall')}>جدار (Wall)</option>
@@ -3653,7 +3653,7 @@ function calcConcrete(){
   const m = calcMaterials(volWithWaste, mix);
 
   const covers = {slab:code.minCoverSlab, beam:code.minCoverBeam, column:code.minCoverColumn, footing:code.minCoverFooting, wall:code.minCoverBeam, stair:code.minCoverSlab, general:25};
-  const elemNames = {slab:'بلاطة',beam:'كمرة',column:'عمود',footing:'قاعدة',wall:'جدار',stair:'درج',general:'عام'};
+  const elemNames = {slab:'بلاطة',beam:'جسر',column:'عمود',footing:'قاعدة',wall:'جدار',stair:'درج',general:'عام'};
 
   // تفاصيل الحجم الجاف للمواد
   const mixParts = mix.split(':').map(Number);
@@ -4224,7 +4224,7 @@ function calcBrickwork(){
       ['── ملحقات ──','',''],
       ['صفائح ربط معدنية (Tie Anchors) @ 4/م²', tieAnchors, 'صفيحة'],
       ['طلاء أولي (Primer) قبل اللياسة', primerLiters, 'لتر'],
-      ['✅ اللياسة: مونة جبس أو مونة خاصة للـAAC','',''],
+      ['✅ اللياسة: مونة جص أو مونة خاصة للـAAC','',''],
     ];
   } else {
     // ===== طابوق / بلوك عادي — مونة أسمنتية =====
@@ -4333,7 +4333,7 @@ function renderRebar(){
     <div class="card-header"><i class="fas fa-cogs"></i> حساب الحديد لجميع العناصر — ${codeLabel()}</div>
     <div class="tabs">
       <button class="tab active" onclick="rebarTab('slab',this)">🟦 بلاطة</button>
-      <button class="tab" onclick="rebarTab('beam',this)">🟤 كمرة</button>
+      <button class="tab" onclick="rebarTab('beam',this)">🟤 جسر</button>
       <button class="tab" onclick="rebarTab('column',this)">🟪 عمود</button>
       <button class="tab" onclick="rebarTab('footing',this)">🟫 قاعدة</button>
       <button class="tab" onclick="rebarTab('stair',this)">🔺 درج</button>
@@ -4488,8 +4488,8 @@ function rebarBeamForm(){
     | الغطاء الأدنى: <strong>${code.minCoverBeam} مم</strong>
   </div>
   <div class="grid-3">
-    <div class="field"><label>طول الكمرة (م)</label><input type="number" id="rbL" value="6" step="0.1" min="0.5"></div>
-    <div class="field"><label>عرض الكمرة b (سم)</label><input type="number" id="rbW" value="25" step="1" min="15"></div>
+    <div class="field"><label>طول الجسر (م)</label><input type="number" id="rbL" value="6" step="0.1" min="0.5"></div>
+    <div class="field"><label>عرض الجسر b (سم)</label><input type="number" id="rbW" value="25" step="1" min="15"></div>
     <div class="field"><label>العمق الكلي h (سم)</label><input type="number" id="rbD" value="50" step="1" min="20"></div>
   </div>
   <div class="grid-3">
@@ -4504,15 +4504,15 @@ function rebarBeamForm(){
     <div class="field"><label>كانات — قطر (مم)</label>
       <select id="rbDs"><option value="8" selected>∅8</option><option value="10">∅10</option><option value="12">∅12</option></select>
     </div>
-    <div class="field"><label>مسافة الكانات (سم) — وسط الكمرة</label><input type="number" id="rbSp" value="20" min="6"></div>
-    <div class="field"><label>مسافة الكانات (سم) — نهايات الكمرة</label><input type="number" id="rbSpEnd" value="10" min="6"></div>
+    <div class="field"><label>مسافة الكانات (سم) — وسط الجسر</label><input type="number" id="rbSp" value="20" min="6"></div>
+    <div class="field"><label>مسافة الكانات (سم) — نهايات الجسر</label><input type="number" id="rbSpEnd" value="10" min="6"></div>
   </div>
   <div class="grid-3">
     <div class="field"><label>طول منطقة النهايات (م)</label><input type="number" id="rbEndZone" value="1" step="0.1" min="0.1"></div>
     <div class="field"><label>طول الوصلة التراكبية (أضعاف القطر)</label>
       <input type="number" id="rbLap" value="${code.lapLengthFactor}" min="30" max="60">
     </div>
-    <div class="field"><label>عدد الكمرات</label><input type="number" id="rbN" value="1" min="1"></div>
+    <div class="field"><label>عدد الجسور</label><input type="number" id="rbN" value="1" min="1"></div>
   </div>
   <button class="btn btn-primary" onclick="calcRebarBeam()"><i class="fas fa-calculator"></i> احسب</button>`;
 }
@@ -4566,18 +4566,18 @@ function calcRebarBeam(){
   const d_eff=(h-code.minCoverBeam/10-Ds/10-Dm/20); // سم
   const As_bottom=Nm*Math.PI*(Dm/2)**2; // مم²
   const rebarRatio=As_bottom/(bw*10*d_eff*10); // b*d بالمم²
-  const checkStr=checkRebarRatio(rebarRatio,code.minRebarRatioBeam,code.maxRebarRatioBeam,'كمرة — حديد سفلي');
+  const checkStr=checkRebarRatio(rebarRatio,code.minRebarRatioBeam,code.maxRebarRatioBeam,'جسر — حديد سفلي');
 
   const data=[
     ['البيان','القيمة','الوحدة'],
     ['الكود',codeLabel(),''],
-    ['أبعاد الكمرة',`${bw}سم × ${h}سم × ${L}م`,''],
+    ['أبعاد الجسر',`${bw}سم × ${h}سم × ${L}م`,''],
     ['العمق الفعال  (h - Cover - ds - dm/2)',+d_eff.toFixed(1),'سم'],
     ['الغطاء الخرساني الأدنى',code.minCoverBeam,'مم'],
     ['── حديد رئيسي سفلي ∅'+Dm+' ──','',''],
     ['عدد الأسياخ السفلية',Nm*N,'سيخ'],
     ['طول السيخ  (L + Lap)',+(L+lapLen).toFixed(2),'م'],
-    ['طول حديد سفلي الكلي  (N × Lbar × عدد الكمرات)',lenMainBottom,'م'],
+    ['طول حديد سفلي الكلي  (N × Lbar × عدد الجسور)',lenMainBottom,'م'],
     ['وزن حديد سفلي  (N × L × dm²/162)',wtMainBottom,'كغ'],
     ['── حديد رئيسي علوي ∅'+Dm+' ──','',''],
     ['عدد الأسياخ العلوية',Nt*N,'سيخ'],
@@ -4599,7 +4599,7 @@ function calcRebarBeam(){
     ['التحقق من نسبة التسليح',checkStr,''],
   ];
   window._lastRebarData=data;
-  showRebarResult(data,'كمرة');
+  showRebarResult(data,'جسر');
 }
 
 // ---- COLUMN ----
@@ -5038,12 +5038,12 @@ function renderRebarPro() {
     <div style="padding:14px 16px 0;border-bottom:1px solid var(--bd2)">
       <div class="rp-tabs" id="rebarProTabs">
         <button class="rp-tab active" data-tab="slab" onclick="rebarProTab('slab',this)"><i class="fas fa-layer-group"></i>🟦 البلاطة</button>
-        <button class="rp-tab" data-tab="beam" onclick="rebarProTab('beam',this)"><i class="fas fa-minus"></i>🟤 الكمرة</button>
+        <button class="rp-tab" data-tab="beam" onclick="rebarProTab('beam',this)"><i class="fas fa-minus"></i>🟤 الجسر</button>
         <button class="rp-tab" data-tab="col" onclick="rebarProTab('col',this)"><i class="fas fa-columns"></i>🟪 العمود</button>
         <button class="rp-tab" data-tab="ft" onclick="rebarProTab('ft',this)"><i class="fas fa-chess-board"></i>🟫 الأساس</button>
         <button class="rp-tab" data-tab="stair" onclick="rebarProTab('stair',this)"><i class="fas fa-stairs"></i>🔺 الدرج</button>
         <button class="rp-tab" data-tab="rw" onclick="rebarProTab('rw',this)"><i class="fas fa-border-all"></i>🧱 جدار الاستناد</button>
-        <button class="rp-tab" data-tab="tb" onclick="rebarProTab('tb',this)"><i class="fas fa-grip-lines"></i>⬛ السمل</button>
+        <button class="rp-tab" data-tab="tb" onclick="rebarProTab('tb',this)"><i class="fas fa-grip-lines"></i>⬛ الجسر أرضي</button>
         <button class="rp-tab" data-tab="schedule" onclick="rebarProTab('schedule',this)"><i class="fas fa-table"></i>📋 كشف الحديد</button>
         <button class="rp-tab" data-tab="planreader" onclick="rebarProTab('planreader',this)" style="background:rgba(61,142,240,.08);border-color:rgba(61,142,240,.4)"><i class="fas fa-file-image" style="color:#6aadff"></i><span style="color:#6aadff">قراءة مخطط</span><span class="ai-badge">AI</span></button>
         <button class="rp-tab" data-tab="reference" onclick="rebarProTab('reference',this)"><i class="fas fa-book"></i>مرجع</button>
@@ -5181,7 +5181,7 @@ function rpBeamHTML(){
     <div class="grid-3">
       <div class="field"><label>طول منطقة النهايات (م)</label><input type="number" id="bmZone" value="1" step="0.1" min="0.1"></div>
       <div class="field"><label>الغطاء الخرساني (مم)</label><input type="number" id="bmCover" value="25" min="20" max="75"></div>
-      <div class="field"><label>عدد الكمرات</label><input type="number" id="bmN" value="1" min="1"></div>
+      <div class="field"><label>عدد الجسور</label><input type="number" id="bmN" value="1" min="1"></div>
     </div>
     <div class="field"><label>طول الوصلة التراكبية (أضعاف ∅)</label><input type="number" id="bmLap" value="40" min="30" max="70"></div>
     <button class="btn btn-primary" onclick="calcBeam()"><i class="fas fa-calculator"></i> احسب الحديد</button>
@@ -5292,20 +5292,20 @@ function rpFtHTML(){
 function rpStairHTML(){
   return `
 <div class="panel-head">
-    <div><div class="panel-title"><i class="fas fa-stairs"></i>حساب حديد السلم</div></div>
+    <div><div class="panel-title"><i class="fas fa-stairs"></i>حساب حديد الدرج</div></div>
     <button class="btn btn-ok btn-sm" onclick="rpExportExcel('stair')"><i class="fas fa-file-excel"></i>Excel</button>
   </div>
   <div class="card">
-    <div class="card-head"><i class="fas fa-ruler-combined"></i>أبعاد السلم</div>
+    <div class="card-head"><i class="fas fa-ruler-combined"></i>أبعاد الدرج</div>
     <div class="grid-3">
       <div class="field"><label>الطول الأفقي (م)</label><input type="number" id="stL" value="4" step="0.1" min="1"></div>
       <div class="field"><label>الارتفاع الكلي (م)</label><input type="number" id="stHt" value="3" step="0.1" min="1"></div>
-      <div class="field"><label>عرض السلم (م)</label><input type="number" id="stW" value="1.2" step="0.1" min="0.8"></div>
+      <div class="field"><label>عرض الدرج (م)</label><input type="number" id="stW" value="1.2" step="0.1" min="0.8"></div>
     </div>
     <div class="grid-3">
       <div class="field"><label>سماكة السقف المائلة (سم)</label><input type="number" id="stT" value="15" step="1" min="8"></div>
       <div class="field"><label>الغطاء الخرساني (مم)</label><input type="number" id="stCover" value="25" min="15"></div>
-      <div class="field"><label>عدد السلمات</label><input type="number" id="stN" value="15" min="5"></div>
+      <div class="field"><label>عدد الدرجات</label><input type="number" id="stN" value="15" min="5"></div>
     </div>
     <div class="card-head" style="margin-top:4px"><i class="fas fa-circle"></i>حديد السقف المائلة</div>
     <div class="grid-3">
@@ -5368,11 +5368,11 @@ function rpRwHTML(){
 function rpTbHTML(){
   return `
 <div class="panel-head">
-    <div><div class="panel-title"><i class="fas fa-grip-lines"></i>حساب حديد السمل (Tie Beam)</div></div>
+    <div><div class="panel-title"><i class="fas fa-grip-lines"></i>حساب حديد الجسر أرضي (Tie Beam)</div></div>
     <button class="btn btn-ok btn-sm" onclick="rpExportExcel('tiebeam')"><i class="fas fa-file-excel"></i>Excel</button>
   </div>
   <div class="card">
-    <div class="card-head"><i class="fas fa-ruler-combined"></i>أبعاد السمل</div>
+    <div class="card-head"><i class="fas fa-ruler-combined"></i>أبعاد الجسر أرضي</div>
     <div class="grid-3">
       <div class="field"><label>الطول L (م)</label><input type="number" id="tbL" value="5" step="0.1" min="1"></div>
       <div class="field"><label>العرض bw (سم)</label><input type="number" id="tbW" value="30" step="1" min="20"></div>
@@ -5380,7 +5380,7 @@ function rpTbHTML(){
     </div>
     <div class="grid-2">
       <div class="field"><label>الغطاء الخرساني (مم)</label><input type="number" id="tbCover" value="50" min="40"></div>
-      <div class="field"><label>عدد الكمرات</label><input type="number" id="tbN" value="1" min="1"></div>
+      <div class="field"><label>عدد الجسور</label><input type="number" id="tbN" value="1" min="1"></div>
     </div>
     <div class="card-head" style="margin-top:4px"><i class="fas fa-circle"></i>الحديد</div>
     <div class="grid-3">
@@ -5632,12 +5632,12 @@ function rpPlanReaderHTML(){
           <select id="prElementType">
             <option value="auto">🔍 تلقائي — اكتشف النوع من المخطط</option>
             <option value="slab">السقف (Slab)</option>
-            <option value="beam">الجسر / الكمرة (Beam)</option>
+            <option value="beam">الجسر (Beam)</option>
             <option value="column">العمود (Column)</option>
             <option value="footing">الأساس (Footing)</option>
-            <option value="stair">السلم (Stair)</option>
+            <option value="stair">الدرج (Stair)</option>
             <option value="retwall">جدار السند (Retaining Wall)</option>
-            <option value="tiebeam">السمل (Tie Beam)</option>
+            <option value="tiebeam">الجسر أرضي (Tie Beam)</option>
             <option value="mixed">مخطط مختلط (Mixed)</option>
           </select>
         </div>
@@ -5840,7 +5840,7 @@ function rpPlanReaderHTML(){
       <option value="beam">الجسر</option>
       <option value="column">العمود</option>
       <option value="footing">الأساس</option>
-      <option value="stair">السلم</option>
+      <option value="stair">الدرج</option>
 `;
 }
 
@@ -6202,7 +6202,7 @@ const DIAGRAMS = {
 
   stair: `<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" class="struct-svg">
   <!-- Title -->
-  <text x="210" y="18" fill="#e8a020" font-size="13" font-weight="bold" text-anchor="middle" font-family="Cairo">قطاع السلم — حديد التسليح</text>
+  <text x="210" y="18" fill="#e8a020" font-size="13" font-weight="bold" text-anchor="middle" font-family="Cairo">قطاع الدرج — حديد التسليح</text>
   <text x="210" y="34" fill="#5a7a9f" font-size="10" text-anchor="middle" font-family="Cairo">Stair Section</text>
   <!-- Slab body (inclined) -->
   <polygon points="50,210 370,80 380,100 60,230" fill="#18243a" stroke="#4a9eff" stroke-width="1.8"/>
@@ -6304,7 +6304,7 @@ const DIAGRAMS = {
     </pattern>
   </defs>
   <!-- Title -->
-  <text x="210" y="18" fill="#e8a020" font-size="13" font-weight="bold" text-anchor="middle" font-family="Cairo">قطاع السمل (Tie Beam) — حديد التسليح</text>
+  <text x="210" y="18" fill="#e8a020" font-size="13" font-weight="bold" text-anchor="middle" font-family="Cairo">قطاع الجسر أرضي (Tie Beam) — حديد التسليح</text>
   <text x="210" y="34" fill="#5a7a9f" font-size="10" text-anchor="middle" font-family="Cairo">Tie Beam Cross Section</text>
   <!-- Ground -->
   <rect x="20" y="210" width="380" height="30" fill="url(#soil3)" rx="2"/>
@@ -6848,8 +6848,8 @@ function calcStair() {
   const rows = [
     row('الطول الأفقي', Lh, 'م'),
     row('الارتفاع الكلي', Hv, 'م'),
-    row('طول السلم المائل', +slopeLen.toFixed(2), 'م'),
-    row('عرض السلم', Ww, 'م'),
+    row('طول الدرج المائل', +slopeLen.toFixed(2), 'م'),
+    row('عرض الدرج', Ww, 'م'),
     row('الغطاء الخرساني', cover, 'مم'),
     row('عدد الدرجات', nSt),
     sep('── حديد رئيسي ∅'+D+' @ '+sp+'سم ──'),
@@ -6869,8 +6869,8 @@ function calcStair() {
   ];
 
   rpLastResults.stair = {rows, totalWt:totalWtW};
-  addToSchedule('سلم', totalWtW, D, totalLenMain, Dt, totalLenDist);
-  renderResult('stair-result', rows, 'نتائج حساب الحديد — السلم', 'stair');
+  addToSchedule('درج', totalWtW, D, totalLenMain, Dt, totalLenDist);
+  renderResult('stair-result', rows, 'نتائج حساب الحديد — الدرج', 'stair');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -7004,7 +7004,7 @@ function calcTieBeam() {
 
   const rows = [
     row('الكود المطبق', rpCode().label),
-    row('أبعاد السمل', `${bw}سم × ${h}سم × ${L}م`),
+    row('أبعاد الجسر أرضي', `${bw}سم × ${h}سم × ${L}م`),
     row('الغطاء الخرساني', cov, 'مم'),
     row('طول الوصلة التراكبية', +(lapLen_m*100).toFixed(0), 'سم'),
     sep('── حديد رئيسي سفلي ∅'+Dm+' × '+Nm+' ──'),
@@ -7023,8 +7023,8 @@ function calcTieBeam() {
   ];
 
   rpLastResults.tiebeam = {rows, totalWt:totalWtW};
-  addToSchedule('سمل', totalWtW, Dm, lenBot+lenTop, Ds, lenStir);
-  renderResult('tb-result', rows, 'نتائج حساب الحديد — السمل', 'tiebeam');
+  addToSchedule('جسر أرضي', totalWtW, Dm, lenBot+lenTop, Ds, lenStir);
+  renderResult('tb-result', rows, 'نتائج حساب الحديد — الجسر أرضي', 'tiebeam');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -8114,9 +8114,9 @@ function prGuessType(name) {
   if (/col|عمود|c\d/i.test(n)) return 'column';
   if (/slab|سقف|بلاط|s\d/i.test(n)) return 'slab';
   if (/foot|أساس|قاعد|f\d/i.test(n)) return 'footing';
-  if (/stair|سلم/i.test(n)) return 'stair';
+  if (/stair|سلم|درج/i.test(n)) return 'stair';
   if (/wall|جدار|retaining/i.test(n)) return 'retwall';
-  if (/tie|سمل/i.test(n)) return 'tiebeam';
+  if (/tie|سمل|جسر أرضي/i.test(n)) return 'tiebeam';
   if (/pile|ركيزة/i.test(n)) return 'footing';
   return 'beam';
 }
@@ -8315,7 +8315,7 @@ function prRenderResults() {
 
   // Extracted element cards
   const typeColors = {beam:'var(--gold)',column:'var(--purple)',slab:'var(--steel)',footing:'var(--ok)',stair:'var(--warn)',retwall:'var(--cyan)',tiebeam:'var(--gold2)'};
-  const typeLabels = {beam:'جسر',column:'عمود',slab:'سقف',footing:'أساس',stair:'سلم',retwall:'جدار سند',tiebeam:'سمل'};
+  const typeLabels = {beam:'جسر',column:'عمود',slab:'سقف',footing:'أساس',stair:'درج',retwall:'جدار سند',tiebeam:'جسر أرضي'};
   document.getElementById('prExtractedGrid').innerHTML = PR.extractedData.length ? PR.extractedData.map((el,i) => {
     const col = typeColors[el.element_type] || 'var(--steel)';
     const lbl = typeLabels[el.element_type] || el.element_type || '?';
@@ -8668,7 +8668,7 @@ function renderFormwork(){
     <div class="card-header"><i class="fas fa-warehouse"></i> حساب الشدات الخشبية — ${codeLabel()}</div>
     <div class="tabs">
       <button class="tab active" onclick="fwTab('slab',this)">شدة بلاطة</button>
-      <button class="tab" onclick="fwTab('beam',this)">شدة كمرة</button>
+      <button class="tab" onclick="fwTab('beam',this)">شدة جسر</button>
       <button class="tab" onclick="fwTab('column',this)">شدة عمود</button>
       <button class="tab" onclick="fwTab('wall',this)">شدة جدار</button>
     </div>
@@ -8746,16 +8746,16 @@ function calcFwSlab(){
 
 function fwBeamForm(){return `
   <div class="alert alert-info" style="font-size:12px">
-    <i class="fas fa-info-circle"></i> شدة الكمرة: جانبان + قاع | لوح كونتر + تدعيم جانبي
+    <i class="fas fa-info-circle"></i> شدة الجسر: جانبان + قاع | لوح كونتر + تدعيم جانبي
   </div>
   <div class="grid-3">
-    <div class="field"><label>طول الكمرة (م)</label><input type="number" id="fbL" value="6" step="0.1" min="0.5"></div>
-    <div class="field"><label>عرض الكمرة b (سم)</label><input type="number" id="fbW" value="25" min="15"></div>
-    <div class="field"><label>عمق الكمرة h (سم)</label><input type="number" id="fbD" value="50" min="20"></div>
+    <div class="field"><label>طول الجسر (م)</label><input type="number" id="fbL" value="6" step="0.1" min="0.5"></div>
+    <div class="field"><label>عرض الجسر b (سم)</label><input type="number" id="fbW" value="25" min="15"></div>
+    <div class="field"><label>عمق الجسر h (سم)</label><input type="number" id="fbD" value="50" min="20"></div>
   </div>
   <div class="grid-2">
     <div class="field"><label>ارتفاع الشدة (م)</label><input type="number" id="fbH" value="3" step="0.1"></div>
-    <div class="field"><label>عدد الكمرات</label><input type="number" id="fbN" value="1" min="1"></div>
+    <div class="field"><label>عدد الجسور</label><input type="number" id="fbN" value="1" min="1"></div>
   </div>
   <button class="btn btn-primary" onclick="calcFwBeam()"><i class="fas fa-calculator"></i> احسب</button>`;}
 
@@ -8782,10 +8782,10 @@ function calcFwBeam(){
 
   const data=[
     ['البيان','القيمة','الوحدة'],
-    ['أبعاد الكمرة',`${bw}سم × ${h}سم × ${L}م`,''],
+    ['أبعاد الجسر',`${bw}سم × ${h}سم × ${L}م`,''],
     ['⚠️ للجسر الساقط مع السقف: اطرح Tslab من الارتفاع الجانبي','',''],
-    ['مساحة قاع الكمرة  (B × L)',bottomArea,'م²'],
-    ['مساحة جوانب الكمرة  (2 × H × L)',sideArea,'م²'],
+    ['مساحة قاع الجسر  (B × L)',bottomArea,'م²'],
+    ['مساحة جوانب الجسر  (2 × H × L)',sideArea,'م²'],
     ['المساحة الكلية للشدة  (قاع + جانبان)',totalArea,'م²'],
     ['ألواح خشب كونتر (مع 10% هدر)',plywood,'لوح'],
     ['خشب تدعيم عرضي كل 50سم  (floor(L/0.5)+1)',crossLen,'م.ط'],
@@ -8793,7 +8793,7 @@ function calcFwBeam(){
     ['ارتفاع الشدة',H,'م'],
   ];
   window._lastFwData=data;
-  showFwResult(data,'كمرة');
+  showFwResult(data,'جسر');
 }
 
 function fwColumnForm(){return `
@@ -10448,13 +10448,13 @@ function renderAIBOQ(){
 function boqQuickPrompt(type){
   const prompts={
     all:'استخرج جميع الكميات من هذا المخطط وصنّفها حسب التخصص (إنشائي، معماري، كهربائي، ميكانيكي). اذكر البند والوصف والوحدة والكمية ونسبة الثقة لكل بند.',
-    rebar:'استخرج كميات حديد التسليح فقط. حدد لكل عنصر: القطر (mm)، الطول، الوزن (طن/كغ)، العنصر الإنشائي (قواعد/أعمدة/كمرات/بلاطات).',
-    concrete:'استخرج كميات الخرسانة فقط. صنّفها حسب العنصر (أساسات/أعمدة/كمرات/بلاطات) مع ذكر المقاومة (C20/C25) والكمية بالمتر المكعب.',
+    rebar:'استخرج كميات حديد التسليح فقط. حدد لكل عنصر: القطر (mm)، الطول، الوزن (طن/كغ)، العنصر الإنشائي (قواعد/أعمدة/جسور/بلاطات).',
+    concrete:'استخرج كميات الخرسانة فقط. صنّفها حسب العنصر (أساسات/أعمدة/جسور/بلاطات) مع ذكر المقاومة (C20/C25) والكمية بالمتر المكعب.',
     excavation:'استخرج كميات الحفريات والردم والتأسيس. اذكر أبعاد الحفر (عرض × طول × عمق) والكمية بالمتر المكعب وطريقة الردم.',
     finishes:'استخرج كميات الإنهاءات فقط: بلاط، سيراميك، لياسة، دهان، رخام، ألمنيوم، نوافذ وأبواب. الكمية بالمتر المربع.',
     electric:'استخرج بنود الأعمال الكهربائية: كابلات، مقابس، قواطع، ألواح توزيع، إنارة، أنابيب PVC مع الكميات.',
     foundation:'استخرج كميات الأساسات فقط: حصيرة، قواعد منفردة، قواعد شريطية، خرسانة النظافة، حديد التسليح والكمية لكل نوع.',
-    structure:'استخرج كميات الهيكل الإنشائي كاملاً: أعمدة، كمرات، بلاطات، درج، جدران حاملة مع الحديد والخرسانة لكل عنصر.'
+    structure:'استخرج كميات الهيكل الإنشائي كاملاً: أعمدة، جسور، بلاطات، درج، جدران حاملة مع الحديد والخرسانة لكل عنصر.'
   };
   const q=document.getElementById('boqQuery');
   if(q){q.value=prompts[type]||prompts.all;q.focus();}
@@ -11326,9 +11326,9 @@ async function geoAutoMeasure(keepPick){
       const pe0=document.getElementById('geoPerim'); if(pe0) pe0.value='';
       geoCalc();
       setSt(`<div style="font-size:12px;line-height:1.9">
-        <b style="color:#f0a500"><i class="fas fa-exclamation-triangle"></i> المسقط اتقاس — بس مقياس الرسم ناقص</b><br>
+        <b style="color:#f0a500"><i class="fas fa-exclamation-triangle"></i> المسقط انقاس — بس مقياس الرسم ناقص</b><br>
         📄 عناصر نص داخل الـPDF: <b>${txtTotal}</b> &nbsp;|&nbsp; أرقام صالحة: <b>${labels.length}</b><br>
-        ${txtTotal<5?'السبب: الأرقام مرسومة كخطوط (خط <b>SHX</b> بالأوتوكاد) مو كنص. الحل الدائم: بالأوتوكاد غيّر ستايل الأبعاد لخط <b>TrueType</b> (مثل Arial) وأعد التصدير لـPDF.':'الأرقام موجودة بس ما انطابقت مع خطوط الأبعاد — جرّب تحديد <b>لون خطوط الأبعاد</b> يدوياً.'}<br>
+        ${txtTotal<5?'السبب: الأرقام مرسومة كخطوط (خط <b>SHX</b> بالأوتوكاد) مو كنص. الحل الدائم: بالأوتوكاد غيّر ستايل الأبعاد لخط <b>TrueType</b> (مثل Arial) وأعد التصدير لـPDF.':'الأرقام موجودة بس ما طابقت مع خطوط الأبعاد — جرّب تحديد <b>لون خطوط الأبعاد</b> يدوياً.'}<br>
         ✅ <b>الحل الآن:</b> اضغط <b>مسطرة</b> → انقر نقطتين على بُعد معلوم بالمخطط → <b>معايرة المقياس</b> → أدخل طوله. المساحة راح تنحسب فوراً.<br>
         <span style="color:var(--tm);font-size:10.5px">المسقط المكتشف = ${footPx.toLocaleString('en')} بكسل — بانتظار المقياس.</span>
       </div>`,'alert-warning');
@@ -11776,7 +11776,7 @@ async function processAIBOQ(){
 قواعد الاستخراج:
 ١. اقرأ كل الأرقام والأبعاد الظاهرة في المخطط بدقة تامة
 ٢. لكل عنصر: اذكر الطول (L) والعرض (W) والارتفاع/العمق (H) مع الوحدات
-٣. اذكر عدد العناصر المتكررة (كم عمود؟ كم كمرة؟...)
+٣. اذكر عدد العناصر المتكررة (كم عمود؟ كم جسر؟...)
 ٤. لحديد التسليح: القطر (φ؟مم) + التباعد + عدد القضبان
 ٥. درجة الخرسانة إن ذُكرت (C20/C25/C30...)
 ٦. الأعمدة بند مستقل دائماً: عُدّ الأعمدة الظاهرة في المخطط (حتى لو كانت مربعات صغيرة في الزوايا) واذكر عددها ومقطع كل عمود (مثلاً 0.40×0.40 م) وارتفاعه إن ظهر — واقرأ الملاحظات والجدول أسفل المخطط فقد يذكران عدد الأعمدة ومقاطعها صراحةً — ولا تسقط أي عمود ظاهر في الرسم أبداً
@@ -11866,7 +11866,7 @@ async function processAIBOQ(){
 • الإسمنت: ${selectedCode==='IQ'?350:selectedCode==='UK'?320:335} كغ/م³ ← عدد الأكياس = الحجم × ${selectedCode==='IQ'?7:selectedCode==='UK'?6.4:6.7} كيس (50كغ)
 • الشدة الخشبية — جوانب: 2(L+W)×H | قاع (للأساسات/البلاطات): L×W | الكلي = جوانب + قاع
 • الحفر مع انتفاش: الحجم_الفعلي = V × ${selectedCode==='IQ'?1.25:selectedCode==='UK'?1.20:1.30}
-• الغطاء الخرساني: ${selectedCode==='IQ'?'أساسات=75مم، أعمدة=40مم، كمرات=40مم، بلاطات=20مم':selectedCode==='UK'?'أساسات=75مم، أعمدة=25مم، كمرات=25مم، بلاطات=20مم':'أساسات=75مم، أعمدة=38مم، كمرات=38مم، بلاطات=20مم'}
+• الغطاء الخرساني: ${selectedCode==='IQ'?'أساسات=75مم، أعمدة=40مم، جسور=40مم، بلاطات=20مم':selectedCode==='UK'?'أساسات=75مم، أعمدة=25مم، جسور=25مم، بلاطات=20مم':'أساسات=75مم، أعمدة=38مم، جسور=38مم، بلاطات=20مم'}
 • الوصلة: ${selectedCode==='IQ'?'شد=40d، ضغط=25d':selectedCode==='UK'?'Tension lap=40d، Compression=25d':'Class B lap=48db'}
 • عناصر متكررة: الكمية_الكلية = كمية_عنصر_واحد × عدد_العناصر
 • الطابوق: ${selectedCode==='IQ'?'108 قطعة/م² (معيار عراقي معتمد)':'60 قطعة/م² (BS)|72 قطعة/م² (ACI)'}
@@ -12038,7 +12038,7 @@ async function processOCREngine() {
             { type: 'text', text: `أنت مهندس كميات خبير. افحص هذا المخطط الهندسي بدقة تامة واستخرج كل ما يلي:
 
 ═══ ١. نوع العنصر/المشروع ═══
-اذكر بدقة: (قاعدة عزل / حصيرة / عمود / كمرة / بلاطة / جدار / مبنى / ...)
+اذكر بدقة: (قاعدة عزل / حصيرة / عمود / جسر / بلاطة / جدار / مبنى / ...)
 
 ═══ ٢. الأبعاد الهندسية الدقيقة ═══
 - الطول (L) = ؟ م
@@ -12049,7 +12049,7 @@ async function processOCREngine() {
 
 ═══ ٣. عدد العناصر المتكررة ═══
 - عدد الأعمدة = ؟
-- عدد الكمرات = ؟
+- عدد الجسور = ؟
 - عدد القواعد = ؟
 - أي عنصر متكرر آخر = ؟
 
@@ -12385,12 +12385,12 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
     // Detect sub-type
     const isFoundation = hasWord('أساس','أساسات','قاعدة','قواعد','حصيرة','foundation','raft');
     const isColumn     = hasWord('عمود','أعمدة','column');
-    const isBeam       = hasWord('كمر','كمرة','كمرات','جائز','beam');
+    const isBeam       = hasWord('كمر','كمرة','كمرات','جسر','جسور','جائز','beam');
     const isSlab       = hasWord('بلاطة','سقف','بلاطات','slab');
     const isWall       = hasWord('جدار','حائط','wall');
     const isClean      = hasWord('نظافة','lean','blinding');
 
-    const subType = isFoundation?'الأساسات': isColumn?'الأعمدة': isBeam?'الكمرات':
+    const subType = isFoundation?'الأساسات': isColumn?'الأعمدة': isBeam?'الجسور':
                     isSlab?'البلاطات': isWall?'الجدران': isClean?'خرسانة النظافة':'';
     const label = subType ? 'خرسانة ' + subType : 'خرسانة مسلحة';
 
@@ -12568,8 +12568,8 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
   }
 
   // ── 5. لياسة / بياض (Plastering) ──
-  if (hasWord('لياسة','بياض','جبس','مونة','plaster','render','skim')) {
-    const isGypsum = hasWord('جبس','gypsum');
+  if (hasWord('لياسة','بياض','جبس','جص','مونة','plaster','render','skim')) {
+    const isGypsum = hasWord('جبس','جص','gypsum');
     const thkCm = isGypsum ? 1.5 : 2.0;
     const thkM  = thkCm / 100;
     const d2 = findDim2D() || findDim3D();
@@ -12579,13 +12579,13 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
     const mortarVol = +(area * thkM).toFixed(3);
     const bags = Math.ceil(area * (isGypsum?1.5:4)); // كياس سمنت أو جبس
 
-    items.push({ name:`مساحة ${isGypsum?'اللياسة الجبسية':'اللياسة الأسمنتية'}`, category:'معماري', unit:'م²', result:area,
+    items.push({ name:`مساحة ${isGypsum?'لياسة الجص':'اللياسة الأسمنتية'}`, category:'معماري', unit:'م²', result:area,
       formula_desc:`المساحة = ${wL}م × ${wH}م = ${area} م²`,
       formula:'A = L × H', confidence:92, source:'OCR + معادلة' });
-    items.push({ name:`مونة ${isGypsum?'الجبس':'الأسمنت'} للياسة`, category:'معماري', unit:'م³', result:mortarVol,
+    items.push({ name:`مونة ${isGypsum?'الجص':'الأسمنت'} للياسة`, category:'معماري', unit:'م³', result:mortarVol,
       formula_desc:`الحجم = ${area} م² × ${thkM}م (سمك ${thkCm}سم) = ${mortarVol} م³`,
       formula:`V = A × ${thkM}`, confidence:88, source:'معادلة الملاط' });
-    items.push({ name:`أكياس ${isGypsum?'جبس':'سمنت'} للياسة`, category:'معماري', unit:'كيس', result:bags,
+    items.push({ name:`أكياس ${isGypsum?'جص':'سمنت'} للياسة`, category:'معماري', unit:'كيس', result:bags,
       formula_desc:`التقدير = ${area} م² × ${isGypsum?1.5:4} كيس/م² = ${bags} كيس`,
       formula:`N = A × ${isGypsum?1.5:4}`, confidence:80, source:'معيار تجريبي' });
   }
@@ -12678,7 +12678,7 @@ function ocrRunEngineeringCalc(dims, rawText, aiContext) {
   }
 
   // ── 10. أبواب ونوافذ ──
-  if (hasWord('باب','بوابة','نافذة','door','window','مصراع','فتحة')) {
+  if (hasWord('باب','بوابة','نافذة','شباك','door','window','مصراع','فتحة')) {
     const isDoor = hasWord('باب','بوابة','door');
     const W_ = labeled.W || nums.lengths.find(n=>n>=0.6&&n<=3) || (isDoor?0.9:1.2);
     const H_ = labeled.H || nums.lengths.find(n=>n>=1.5&&n<=4) || (isDoor?2.1:1.5);
@@ -12779,13 +12779,13 @@ const RAG_KNOWLEDGE_BASE = {
   IQ: {
     label: 'المواصفة القياسية العراقية IQS 1421',
     rebar: {
-      min_ratio_beam:     { val: 0.0033, desc: 'الحد الأدنى لنسبة التسليح في الكمرات IQS Cl.8.4 = 0.33%' },
-      max_ratio_beam:     { val: 0.025,  desc: 'الحد الأقصى لنسبة التسليح في الكمرات IQS Cl.8.4 = 2.5%' },
+      min_ratio_beam:     { val: 0.0033, desc: 'الحد الأدنى لنسبة التسليح في الجسور IQS Cl.8.4 = 0.33%' },
+      max_ratio_beam:     { val: 0.025,  desc: 'الحد الأقصى لنسبة التسليح في الجسور IQS Cl.8.4 = 2.5%' },
       min_ratio_column:   { val: 0.01,   desc: 'الحد الأدنى لنسبة التسليح في الأعمدة IQS Cl.9.3 = 1%' },
       max_ratio_column:   { val: 0.06,   desc: 'الحد الأقصى لنسبة التسليح في الأعمدة IQS Cl.9.3 = 6%' },
       min_ratio_slab:     { val: 0.0015, desc: 'الحد الأدنى لتسليح البلاطة IQS Cl.7.12 = 0.15%' },
       max_ratio_slab:     { val: 0.02,   desc: 'الحد الأقصى لتسليح البلاطة IQS Cl.7.12 = 2%' },
-      cover_beam:         { val: 40,     desc: 'الغطاء الخرساني للكمرة IQS = 40 مم (بيئة معتدلة)' },
+      cover_beam:         { val: 40,     desc: 'الغطاء الخرساني للجسر IQS = 40 مم (بيئة معتدلة)' },
       cover_column:       { val: 40,     desc: 'الغطاء الخرساني للعمود IQS = 40 مم' },
       cover_slab:         { val: 20,     desc: 'الغطاء الخرساني للبلاطة IQS = 20 مم (داخلي)' },
       cover_foundation:   { val: 75,     desc: 'الغطاء الخرساني للأساسات IQS = 75 مم (ملامس للتربة)' },
@@ -12808,12 +12808,12 @@ const RAG_KNOWLEDGE_BASE = {
   US: {
     label: 'الكود الأمريكي ACI 318-19',
     rebar: {
-      min_ratio_beam:     { val: 0.0033, desc: 'الحد الأدنى لنسبة التسليح في الكمرات ACI 318-19 §9.6.1 = 0.33%' },
+      min_ratio_beam:     { val: 0.0033, desc: 'الحد الأدنى لنسبة التسليح في الجسور ACI 318-19 §9.6.1 = 0.33%' },
       max_ratio_beam:     { val: 0.025,  desc: 'الحد الأقصى لنسبة التسليح ACI 318-19 §9.3.3 = 2.5%' },
       min_ratio_column:   { val: 0.01,   desc: 'الحد الأدنى لتسليح الأعمدة ACI 318-19 §10.6.1 = 1%' },
       max_ratio_column:   { val: 0.08,   desc: 'الحد الأقصى لتسليح الأعمدة ACI 318-19 §10.6.1 = 8%' },
       min_ratio_slab:     { val: 0.0018, desc: 'الحد الأدنى لتسليح البلاطة ACI 318-19 §7.6.1 = 0.18%' },
-      cover_beam:         { val: 38,     desc: 'الغطاء الخرساني للكمرة ACI 318-19 §20.6 = 38 مم (1.5 بوصة)' },
+      cover_beam:         { val: 38,     desc: 'الغطاء الخرساني للجسر ACI 318-19 §20.6 = 38 مم (1.5 بوصة)' },
       cover_column:       { val: 38,     desc: 'الغطاء الخرساني للعمود ACI 318-19 = 38 مم' },
       cover_slab:         { val: 20,     desc: 'الغطاء الخرساني للبلاطة ACI 318-19 = 20 مم (داخلي)' },
       cover_foundation:   { val: 75,     desc: 'الغطاء الخرساني للأساسات ACI 318-19 §20.6.1 = 75 مم (ملامس للتربة)' },
@@ -12833,13 +12833,13 @@ const RAG_KNOWLEDGE_BASE = {
   UK: {
     label: 'الكود البريطاني BS 8110',
     rebar: {
-      min_ratio_beam:     { val: 0.0024, desc: 'الحد الأدنى لنسبة التسليح في الكمرات BS 8110-1 Cl.3.12.5 = 0.24%' },
+      min_ratio_beam:     { val: 0.0024, desc: 'الحد الأدنى لنسبة التسليح في الجسور BS 8110-1 Cl.3.12.5 = 0.24%' },
       max_ratio_beam:     { val: 0.04,   desc: 'الحد الأقصى لنسبة التسليح BS 8110-1 Cl.3.12.5 = 4%' },
       min_ratio_column:   { val: 0.004,  desc: 'الحد الأدنى لتسليح الأعمدة BS 8110-1 Cl.3.12.5 = 0.4%' },
       max_ratio_column:   { val: 0.06,   desc: 'الحد الأقصى لتسليح الأعمدة BS 8110-1 Cl.3.12.6 = 6%' },
       min_ratio_slab:     { val: 0.0013, desc: 'الحد الأدنى لتسليح البلاطة BS 8110-1 Cl.3.12.5 = 0.13%' },
       max_ratio_slab:     { val: 0.04,   desc: 'الحد الأقصى لتسليح البلاطة BS 8110-1 = 4%' },
-      cover_beam:         { val: 25,     desc: 'الغطاء الاسمي للكمرة BS 8110-1 Cl.3.3 = 25 مم (Exposure class 1)' },
+      cover_beam:         { val: 25,     desc: 'الغطاء الاسمي للجسر BS 8110-1 Cl.3.3 = 25 مم (Exposure class 1)' },
       cover_column:       { val: 25,     desc: 'الغطاء الاسمي للعمود BS 8110-1 = 25 مم' },
       cover_slab:         { val: 20,     desc: 'الغطاء الاسمي للبلاطة BS 8110-1 = 20 مم (داخلي)' },
       cover_foundation:   { val: 75,     desc: 'الغطاء الاسمي للأساسات BS 8110-1 = 75 مم (ملامس للتربة)' },
@@ -12870,7 +12870,7 @@ function ragRetrieveContext(calcItems, code) {
   // تحديد أنواع العناصر الموجودة في الحسابات
   const hasRebar      = /حديد|تسليح|أسياخ|steel|rebar/i.test(itemsText);
   const hasConcrete   = /خرسانة|بيتون|concrete/i.test(itemsText);
-  const hasBeam       = /كمرة|كمر|beam/i.test(itemsText);
+  const hasBeam       = /كمرة|كمر|جسر|جسور|beam/i.test(itemsText);
   const hasColumn     = /عمود|columns?/i.test(itemsText);
   const hasSlab       = /بلاطة|سقف|slab/i.test(itemsText);
   const hasFoundation = /أساس|قاعدة|foundation/i.test(itemsText);
@@ -12878,7 +12878,7 @@ function ragRetrieveContext(calcItems, code) {
   const hasBrick      = /طابوق|بلوك|brick|block/i.test(itemsText);
 
   if (hasRebar || hasBeam) {
-    retrieved.push(`📌 ${kb.label} — الكمرات:\n  • ${kb.rebar.min_ratio_beam.desc}\n  • ${kb.rebar.max_ratio_beam.desc}\n  • ${kb.rebar.cover_beam.desc}`);
+    retrieved.push(`📌 ${kb.label} — الجسور:\n  • ${kb.rebar.min_ratio_beam.desc}\n  • ${kb.rebar.max_ratio_beam.desc}\n  • ${kb.rebar.cover_beam.desc}`);
   }
   if (hasRebar || hasColumn) {
     retrieved.push(`📌 ${kb.label} — الأعمدة:\n  • ${kb.rebar.min_ratio_column.desc}\n  • ${kb.rebar.max_ratio_column.desc}\n  • ${kb.rebar.cover_column.desc}`);
@@ -12934,11 +12934,11 @@ function ragCheckRebarRatios(calcItems, code) {
       }
     }
 
-    // فحص حديد الكمرات
-    if (/كمرة|كمر/i.test(name) && /كغ|طن/i.test(item.unit || '')) {
+    // فحص حديد الجسور
+    if (/كمرة|كمر|جسر|جسور/i.test(name) && /كغ|طن/i.test(item.unit || '')) {
       violations.push({
         icon: '⚖️', type: 'code_check',
-        text: `فحص تسليح الكمرات: الحد المسموح ${(kb.rebar.min_ratio_beam.val*100).toFixed(2)}% – ${(kb.rebar.max_ratio_beam.val*100).toFixed(1)}% حسب ${kb.label} — ${kb.rebar.max_ratio_beam.desc}`
+        text: `فحص تسليح الجسور: الحد المسموح ${(kb.rebar.min_ratio_beam.val*100).toFixed(2)}% – ${(kb.rebar.max_ratio_beam.val*100).toFixed(1)}% حسب ${kb.label} — ${kb.rebar.max_ratio_beam.desc}`
       });
     }
 
@@ -12978,10 +12978,10 @@ async function ocrCallAIEngineeringCalc(visionContext, ocrText, apiKey, code) {
       name: 'IQS 1421 العراقي',
       rebarWeight: 'W(كغ/م) = d²/162  حيث d بالمليمتر — المعادلة القياسية العالمية',
       lapSplice: 'وصلة الشد = 40d | وصلة الضغط = 25d | هوك التسليح = 12d',
-      cover: 'الأساسات=75مم | الأعمدة=40مم | الكمرات=40مم | البلاطات=20مم',
+      cover: 'الأساسات=75مم | الأعمدة=40مم | الجسور=40مم | البلاطات=20مم',
       bulkFactor: '1.25 (تربة طفلية — IQS)',
       brickStd: '56 طابوق نصف عراقي/م² | 28 طابوق كامل/م² | 12.5 بلوك خرساني/م²',
-      concreteGrade: 'C20 للبلاطات والحصيرة | C25 للأعمدة والكمرات | C30 للهياكل الثقيلة',
+      concreteGrade: 'C20 للبلاطات والحصيرة | C25 للأعمدة والجسور | C30 للهياكل الثقيلة',
       cementPerM3: '350 كغ/م³ | 7 أكياس 50كغ / م³',
       formwork: 'الجوانب = 2(L+W)×H | القاع (بلاطات/أساسات) = L×W | الكلي = جوانب + قاع'
     },
@@ -12989,10 +12989,10 @@ async function ocrCallAIEngineeringCalc(visionContext, ocrText, apiKey, code) {
       name: 'ACI 318-19 الأمريكي',
       rebarWeight: 'W(كغ/م) = d²/162  حيث d بالمليمتر (معادلة قياسية)',
       lapSplice: 'Class B lap = 1.3×ld | ld ≥ 300مم | هوك 90° = 12db',
-      cover: 'الأساسات=75مم (ملامس التربة) | الأعمدة=38مم | الكمرات=38مم | البلاطات=20مم',
+      cover: 'الأساسات=75مم (ملامس التربة) | الأعمدة=38مم | الجسور=38مم | البلاطات=20مم',
       bulkFactor: '1.30 (OSHA — تربة متوسطة)',
-      brickStd: '6.75 طوبة/قدم² | ≈72 طوبة/م² (ASTM C216)',
-      concreteGrade: 'f\'c=3000psi (21MPa) للبلاطات | f\'c=4000psi (28MPa) للأعمدة والكمرات',
+      brickStd: '6.75 طابوقة/قدم² | ≈72 طابوقة/م² (ASTM C216)',
+      concreteGrade: 'f\'c=3000psi (21MPa) للبلاطات | f\'c=4000psi (28MPa) للأعمدة والجسور',
       cementPerM3: '335 كغ/م³ | w/c ≤ 0.45 للخرسانة المعرّضة',
       formwork: 'الجوانب = 2(L+W)×H | القاع (slabs/footings) = L×W'
     },
@@ -13000,10 +13000,10 @@ async function ocrCallAIEngineeringCalc(visionContext, ocrText, apiKey, code) {
       name: 'BS 8110 البريطاني',
       rebarWeight: 'W(كغ/م) = d²/162  حيث d بالمليمتر (BS 4449)',
       lapSplice: 'Tension lap = 1.4×Ib | Compression lap = 1.0×Ib | Ib = 40d عموماً',
-      cover: 'الأساسات=75مم | الأعمدة=25مم | الكمرات=25مم | البلاطات=20مم — BS 8110-1 Cl.3.3',
+      cover: 'الأساسات=75مم | الأعمدة=25مم | الجسور=25مم | البلاطات=20مم — BS 8110-1 Cl.3.3',
       bulkFactor: '1.20 (BS 6031 — تربة طينية متوسطة)',
-      brickStd: '60 طوبة/م² (BS EN 771-1 — 215×102.5×65مم مع مونة 10مم)',
-      concreteGrade: 'C20 للبلاطات | C25 للأعمدة والكمرات — BS 8500',
+      brickStd: '60 طابوقة/م² (BS EN 771-1 — 215×102.5×65مم مع مونة 10مم)',
+      concreteGrade: 'C20 للبلاطات | C25 للأعمدة والجسور — BS 8500',
       cementPerM3: '320 كغ/م³ | w/c ≤ 0.55 (XC1 Exposure)',
       formwork: 'الجوانب = 2(L+W)×H | القاع (slabs/foundations) = L×W'
     }
@@ -13441,8 +13441,8 @@ function boqParseRawFallback(raw,query){
   const numRx=/[\d,،.]+/g;
 
   // Category detection keywords
-  const catKw={إنشائي:['خرسانة','حديد','تسليح','أساس','عمود','كمر','بلاطة','جدار','حفر','ردم','قواعد'],
-    معماري:['بلوك','طابوق','لياسة','بياض','بلاط','سيراميك','رخام','دهان','نافذة','باب','درج'],
+  const catKw={إنشائي:['خرسانة','حديد','تسليح','أساس','عمود','كمر','جسر','جسور','بلاطة','جدار','حفر','ردم','قواعد'],
+    معماري:['بلوك','طابوق','لياسة','بياض','بلاط','سيراميك','رخام','دهان','نافذة','شباك','باب','درج'],
     كهربائي:['كهربا','سلك','كابل','لوح','مقبس','أنبوب','قاطع','إنارة','إضاءة'],
     ميكانيكي:['صرف','ماء','مجرور','مضخة','تكييف','هواء','غاز','سباكة','أنبوب']};
   const detectCat=txt=>{for(const[cat,kws]of Object.entries(catKw)){if(kws.some(k=>txt.includes(k)))return cat;}return 'إنشائي';};
@@ -13554,7 +13554,7 @@ function boqRenderItems(){
       // Item code format
       const itemCode=item.name||`${item.id}-00-${String(item.id).padStart(3,'0')}`;
       const catColor=catColors[item.category]||'var(--acc)';
-      const catRgbMap2={'أساسات':'232,160,32','بلاطات':'29,184,122','كمرات':'59,130,246','أعمدة':'168,85,247','إسمنت':'20,184,166','هدة خشبية':'217,119,6'};
+      const catRgbMap2={'أساسات':'232,160,32','بلاطات':'29,184,122','جسور':'59,130,246','كمرات':'59,130,246','أعمدة':'168,85,247','إسمنت':'20,184,166','هدة خشبية':'217,119,6'};
       const catRgb2=catRgbMap2[item.category]||'232,160,32';
       return`<tr style="transition:background .15s">
         <td style="color:var(--tm);font-weight:700;font-size:11px;text-align:center">
@@ -13604,7 +13604,7 @@ function boqRenderItems(){
   if(cb){
     // Map category to RGB for CSS variable
     const catRgbMap={
-      'أساسات':'232,160,32','بلاطات':'29,184,122','كمرات':'59,130,246',
+      'أساسات':'232,160,32','بلاطات':'29,184,122','جسور':'59,130,246','كمرات':'59,130,246',
       'أعمدة':'168,85,247','إسمنت':'20,184,166','هدة خشبية':'217,119,6',
       'طابوق':'245,101,101','تبليط':'99,102,241','حفريات':'234,179,8',
       'ردم':'16,185,129','لياسة':'244,114,182','دهان':'6,182,212'
@@ -14126,7 +14126,7 @@ function sendChat(preset){
   if(input)input.value='';
   chatHistory.push({role:'user',content:msg});
   const KB={
-    'نسبة الحديد':'نسبة تسليح البلاطة 0.15%-0.25%. الأعمدة 1%-4%. الكمرات 0.3%-2% حسب ACI 318.',
+    'نسبة الحديد':'نسبة تسليح البلاطة 0.15%-0.25%. الأعمدة 1%-4%. الجسور 0.3%-2% حسب ACI 318.',
     'السقف':'حجم الخرسانة = المساحة × السماكة (عادةً 0.10-0.15م). الحديد: شبكتين ∅12 كل 20سم.',
     'M25':'M25: نسبة 1:1:2، مقاومة 25 N/mm²، 350 كغ أسمنت/م³.',
     'M20':'M20: نسبة 1:1.5:3، مقاومة 20 N/mm²، 320 كغ أسمنت/م³.',
@@ -14139,7 +14139,7 @@ function sendChat(preset){
     'حديد':'∅10=0.617كغ/م، ∅12=0.888كغ/م، ∅16=1.58كغ/م، ∅20=2.47كغ/م، ∅25=3.85كغ/م.',
     'عمود':'أبعاد دنيا 25×25سم. تسليح 1%-4%. كانات ∅8 كل 15-20سم.',
     'بلاطة':'سماكة = L/25 (مستمرة) أو L/20 (حرة). تسليح أدنى ∅12 كل 20سم شبكتين.',
-    'كمرة':'عمق ≈ L/12 للكمرة المستمرة. عرض = نصف العمق. تسليح سفلي وعلوي + كانات.',
+    'جسر':'عمق ≈ L/12 للجسر المستمر. عرض = نصف العمق. تسليح سفلي وعلوي + كانات.','كمرة':'عمق ≈ L/12 للجسر المستمر. عرض = نصف العمق. تسليح سفلي وعلوي + كانات.',
     'أساس':'عمق أدنى 50سم تحت سطح الأرض. الحصيرة: سماكة 30-50سم، حديد ∅16 كل 20سم.',
     'مقياس رسم':'1:100 = 1سم على الورق → 1م طبيعي. 1:50 = 1سم → 50سم.',
     'سيراميك':'الهدر 10-15%. مونة: 6كغ أسمنت/م². بلاط 40×40سم = 6.25 قطعة/م².',
@@ -14189,7 +14189,7 @@ function renderARQuantity(){
       <div class="field"><label>نوع العنصر</label>
         <select id="arElement">
           <option value="slab">بلاطة سقف</option>
-          <option value="beam">عتبة (كمرة)</option>
+          <option value="beam">عتبة (جسر)</option>
           <option value="column">عمود</option>
           <option value="wall">جدار خرساني</option>
           <option value="footing">أساس</option>
@@ -14236,7 +14236,7 @@ function calcARQuantity(){
   if(!L||!W){showToast('الرجاء إدخال الأبعاد أولاً','error');return;}
   const vol=+(L*W*H*N).toFixed(3);
   const m=calcMaterials(vol,'1:2:4');
-  const names={slab:'بلاطة سقف',beam:'عتبة (كمرة)',column:'عمود',wall:'جدار خرساني',footing:'أساس'};
+  const names={slab:'بلاطة سقف',beam:'عتبة (جسر)',column:'عمود',wall:'جدار خرساني',footing:'أساس'};
   const data=[
     ['البيان','القيمة','الوحدة'],
     ['نوع العنصر',names[elem]||elem,''],
@@ -15440,7 +15440,7 @@ function renderBOQSchedule(){
       <div class="field"><label>أيام العمل في الأسبوع</label><input type="number" id="schWorkDays" value="6" min="1" max="7"></div>
     </div>
     <div class="field"><label>بنود المشروع — (اسم المرحلة | المدة بالأسبوع | م³ خرسانة | طن حديد | م² طابوق)</label>
-      <textarea id="schBOQ" rows="8" placeholder="مثال:&#10;حفر وأساسات | 3 | 80 | 8 | 0&#10;هيكل الدور الأول | 4 | 120 | 15 | 200&#10;هيكل الدور الثاني | 4 | 110 | 14 | 180&#10;بناء الجدران | 3 | 20 | 2 | 800&#10;التشطيبات الداخلية | 5 | 0 | 0 | 0" style="resize:vertical"></textarea>
+      <textarea id="schBOQ" rows="8" placeholder="مثال:&#10;حفر وأساسات | 3 | 80 | 8 | 0&#10;هيكل الطابق الأول | 4 | 120 | 15 | 200&#10;هيكل الطابق الثاني | 4 | 110 | 14 | 180&#10;بناء الجدران | 3 | 20 | 2 | 800&#10;التشطيبات الداخلية | 5 | 0 | 0 | 0" style="resize:vertical"></textarea>
     </div>
     <button class="btn btn-primary" onclick="calcBOQSchedule()"><i class="fas fa-chart-gantt"></i> توليد الجدول الأسبوعي للمواد</button>
     <div id="schResult" style="margin-top:16px"></div>
@@ -15533,7 +15533,7 @@ function renderVisualMarkup(){
           <select id="muType">
             <option value="قاعدة">قاعدة (Foundation)</option>
             <option value="عمود">عمود (Column)</option>
-            <option value="جسر">جسر/كمرة (Beam)</option>
+            <option value="جسر">جسر (Beam)</option>
             <option value="بلاطة">بلاطة (Slab)</option>
             <option value="جدار">جدار (Wall)</option>
           </select>
@@ -15633,7 +15633,7 @@ function renderDigitalRFI(){
         <select id="rfiType">
           <option value="حديد سقف">حديد سقف (Slab Rebar)</option>
           <option value="حديد عمود">حديد عمود (Column Rebar)</option>
-          <option value="حديد كمرة">حديد كمرة (Beam Rebar)</option>
+          <option value="حديد جسر">حديد جسر (Beam Rebar)</option>
           <option value="خرسانة">خرسانة منفذة (Concrete)</option>
           <option value="طابوق">بناء طابوق (Brickwork)</option>
           <option value="لياسة">لياسة (Plastering)</option>
@@ -15796,7 +15796,7 @@ function renderPlanAnalyze(){
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
           <select id="paAddType" style="flex:0 0 110px;padding:8px;background:var(--card);border:1px solid var(--bd2);border-radius:6px;color:var(--tx);font-family:'Cairo',sans-serif;font-size:12px">
             <option value="column">عمود</option>
-            <option value="beam">جسر/كمرة</option>
+            <option value="beam">جسر</option>
             <option value="slab">بلاطة</option>
             <option value="footing">قاعدة/أساس</option>
             <option value="wall">جدار</option>
@@ -20886,10 +20886,10 @@ img,iframe,svg{max-width:100%}
   /* فهرس أدوات للبحث */
   const TOOL_INDEX=[
     {id:'projectcontrol',label:'إدارة المشاريع والكلفة',icon:'fa-briefcase',desc:'مشاريع مستقلة، جدول كميات، إنجاز، مصروفات، دفعات وأوامر تغيير مع تقارير ونسخ احتياطية.'},
-    {id:'concrete',label:'الكونكريت — حساب الكميات',icon:'fa-cube',desc:'تحسب كمية الخرسانة (م³) لأي عنصر إنشائي — بلاطة، كمرة، عمود، قاعدة، جدار أو درج — حسب أبعاده وشكله الهندسي، وتعطيك نسبة الخلط والغطاء الخرساني الموصى بهما حسب الكود المختار.'},
+    {id:'concrete',label:'الكونكريت — حساب الكميات',icon:'fa-cube',desc:'تحسب كمية الخرسانة (م³) لأي عنصر إنشائي — بلاطة، جسر، عمود، قاعدة، جدار أو درج — حسب أبعاده وشكله الهندسي، وتعطيك نسبة الخلط والغطاء الخرساني الموصى بهما حسب الكود المختار.'},
     {id:'excavation',label:'الحفريات',icon:'fa-hard-hat',desc:'تحسب حجم الحفر الترابي (م³) لأساسات المبنى حسب الأبعاد والعمق، وتحدد كمية الردم والنقل اللازمة.'},
     {id:'brickwork',label:'الطابوق / البلوك',icon:'fa-th-large',desc:'تحسب عدد الطابوق أو البلوك اللازم لبناء الجدران حسب مساحتها ونوع البناء وسمك المونة، مع خصم فتحات الأبواب والشبابيك.'},
-    {id:'rebar',label:'الحديد (جميع العناصر)',icon:'fa-cogs',desc:'تحسب أوزان وأطوال حديد التسليح لجميع العناصر الإنشائية (بلاطات، كمرات، أعمدة، قواعد) دفعة واحدة، وتعطيك الوزن الإجمالي بالطن.'},
+    {id:'rebar',label:'الحديد (جميع العناصر)',icon:'fa-cogs',desc:'تحسب أوزان وأطوال حديد التسليح لجميع العناصر الإنشائية (بلاطات، جسور، أعمدة، قواعد) دفعة واحدة، وتعطيك الوزن الإجمالي بالطن.'},
     {id:'rebarPro',label:'الحديد الاحترافي + AI',icon:'fa-drafting-compass',desc:'نسخة احترافية لحساب الحديد تدعم جدول تفصيل القضبان (BBS) والرسم التخطيطي للعنصر، مع مساعدة الذكاء الاصطناعي لمراجعة النتائج حسب الكود.'},
     {id:'formwork',label:'الشدات الخشبية',icon:'fa-warehouse',desc:'تحسب مساحة الشدات الخشبية (القوالب) اللازمة لصب الخرسانة حسب أبعاد العنصر، وتساعدك بتقدير كمية الأخشاب والدعامات.'},
     {id:'finishes',label:'الإنهاءات',icon:'fa-paint-roller',desc:'تحسب كميات مواد التشطيب النهائي (بورسلان، سيراميك، دهان، إلخ) حسب مساحة الجدران والأرضيات.'},
@@ -20913,7 +20913,7 @@ img,iframe,svg{max-width:100%}
     {id:'visualmarkup',label:'التلوين الذكي للمخططات',icon:'fa-paint-brush',desc:'يلوّن عناصر المخطط تلقائياً حسب نوعها أو حالة إنجازها، ليسهل عليك متابعة العمل بصرياً على المخطط نفسه.'},
     {id:'digitalrfi',label:'الاستلام الرقمي RFI',icon:'fa-clipboard-check',desc:'تنشئ وترسل طلبات المعلومات والاستلامات (RFI) رقمياً مع توثيق الردود والموافقات بدل الأوراق التقليدية.'},
     {id:'plananalyze',label:'تحليل المخططات الدقيق',icon:'fa-eye',desc:'يحلل المخطط الهندسي بدقة عالية ويستخرج تفاصيل دقيقة للعناصر (أبعاد، تسليح، مواصفات) بمساعدة الذكاء الاصطناعي.'},
-    {id:'planextract',label:'قراءة المخططات AI',icon:'fa-drafting-compass',desc:'ترفع صورة أو PDF مخطط إنشائي، والذكاء الاصطناعي يستخرج العناصر (كمرات، أعمدة، قواعد...) وأبعادها تلقائياً كجدول جاهز.'},
+    {id:'planextract',label:'قراءة المخططات AI',icon:'fa-drafting-compass',desc:'ترفع صورة أو PDF مخطط إنشائي، والذكاء الاصطناعي يستخرج العناصر (جسور، أعمدة، قواعد...) وأبعادها تلقائياً كجدول جاهز.'},
     {id:'specsai',label:'ذكاء المواصفات',icon:'fa-book',desc:'تسأل عن أي بند مواصفة فنية (IQS، ACI، BS) والذكاء الاصطناعي يشرحه لك ويوضح متطلباته بالتفصيل.'},
     {id:'complianceengine',label:'تدقيق المواصفات',icon:'fa-shield-alt',desc:'يدقق بيانات مشروعك أو تصميمك مقارنةً بمتطلبات المواصفة المعتمدة، ويكشف أي مخالفة أو نقص مطابقة.'},
     {id:'nestingopt',label:'تحسين تقطيع الحديد',icon:'fa-cut',desc:'يرتّب لك أفضل طريقة لتقطيع قضبان الحديد الطويلة (12م) لتقليل الهالك الناتج عن القص، ويعطيك خطة تقطيع مثلى.'},
@@ -21875,7 +21875,7 @@ body.qs-rail-on .content>.card,body.qs-rail-on .content>div:not(.qsx-topbar):not
   /* ==== شرح التثبيت على الآيفون والآيباد ==== */
   function iosGuide() {
     var extra = isIOSChromeLike
-      ? '<div class="qsp-note">أنت تستخدم متصفح غير Safari. على الآيفون التثبيت يشتغل بأفضل شكل من <b>Safari</b> — افتح نفس الرابط بـ Safari وبعدين كرّر الخطوات.</div>'
+      ? '<div class="qsp-note">أنت تستخدم متصفح غير Safari. على الآيفون التثبيت يشتغل بأفضل شكل من <b>Safari</b> — افتح نفس الرابط بـ Safari وبعدها كرّر الخطوات.</div>'
       : '<div class="qsp-note">بعد التثبيت راح تلقى أيقونة التطبيق على الشاشة الرئيسية، ويفتح بملء الشاشة بدون شريط Safari.</div>';
     openModal(
       '<div style="display:flex;align-items:center;gap:11px;margin-bottom:6px">' +
