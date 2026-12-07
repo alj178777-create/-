@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.34 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.35 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -870,7 +870,7 @@ const AUTH_TICKER_ITEMS = [
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
 // ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.33) ▼
-const QS_APP_VERSION = '25.34';
+const QS_APP_VERSION = '25.35';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -14854,10 +14854,62 @@ function calcSmartWaste(){
    النقص يُنبَّه عليه فوق النتائج. */
 const RQ={items:[],rows:[],result:null,alerts:[],fileName:'',kind:''};
 
+
+/* ── مطابقة حتمية مع جدول BBS المطبوع ──
+   الجدول المكتوب بالمخطط هو الأساس: إذا انقرت صفوفه من نص PDF
+   فهي تتغلب على قراءة الذكاء (التي قد تخطئ 10× بالكمية). */
+function rqParseBbsTextRows(text){
+  let t=String(text||'');
+  // أرقام عربية مشرقية ← إنكليزية، وفاصلة عشرية عربية ← نقطة
+  t=t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
+  const VALID=[6,8,10,12,14,16,18,20,22,25,28,32,36,40];
+  const rows=[];
+  // علامة، قطر، كمية، طول، مجموع — بفواصل مرنة (مسافات/تاب/فواصل/أنابيب)
+  const re=/\b([A-Za-z][A-Za-z0-9]{0,9}(?:[-_][A-Za-z0-9]{1,6})?)\b[\s|,;:]+(\d{1,2})[\s|,;:]+(\d{1,5})[\s|,;:]+(\d+(?:\.\d+)?)[\s|,;:]+(\d+(?:\.\d+)?)/g;
+  let m;
+  while((m=re.exec(t))){
+    const mark=m[1],dia=+m[2],qty=+m[3],len=+m[4],total=+m[5];
+    if(!VALID.includes(dia))continue;
+    if(qty<=0||qty>100000||len<=0||len>30||total<=0)continue;
+    // تحقق صارم: المجموع المطبوع ≈ الكمية × الطول (يمنع الصفوف الوهمية)
+    if(Math.abs(qty*len-total)>Math.max(0.05,total*0.05))continue;
+    if(/^(mark|dia|diameter|qty|quantity|length|total|no)$/i.test(mark))continue;
+    rows.push({mark,dia,quantity:qty,length:len,statedTotal:total,element:'عام',bar_type:'Main'});
+  }
+  return rows;
+}
+
+function rqReconcileWithTextRows(aiItems,textRows){
+  const ai=(aiItems||[]).filter(it=>it&&+it.dia>0&&+it.quantity>0&&+it.length>0);
+  if(!textRows||!textRows.length)return {items:ai,corrections:[]};
+  const corrections=[];
+  const textByDia={};
+  textRows.forEach(r=>{textByDia[r.dia]=(textByDia[r.dia]||0)+r.quantity*r.length;});
+  const aiByDia={};
+  ai.forEach(it=>{aiByDia[+it.dia]=(aiByDia[+it.dia]||0)+(+it.quantity)*(+it.length);});
+  Object.keys(textByDia).forEach(d=>{
+    const aiTot=aiByDia[d];
+    if(aiTot&&Math.abs(aiTot-textByDia[d])>textByDia[d]*0.05){
+      corrections.push('صحّحت قراءة الذكاء لقطر '+d+' من جدول BBS المطبوع: الطول الكلي '+aiTot.toFixed(2)+' م ← '+textByDia[d].toFixed(2)+' م');
+    }
+  });
+  // صفوف الجدول المطبوع هي الأساس، وتُضاف بنود الذكاء لأقطار غير موجودة بالجدول فقط
+  const items=textRows.map(r=>({mark:r.mark,dia:r.dia,quantity:r.quantity,length:r.length,statedTotal:r.statedTotal,element:r.element||'عام',bar_type:r.bar_type||'Main'}));
+  ai.forEach(it=>{if(!( +it.dia in textByDia))items.push(it);});
+  return {items,corrections};
+}
+
 function rqComputeRebar(items){
+  const warnings=[];
   const clean=(items||[]).filter(it=>it&&+it.dia>0&&+it.quantity>0&&+it.length>0)
-    .map(it=>({mark:it.mark||'',element:it.element||'عام',bar_type:it.bar_type||'Main',
-      dia:+it.dia,quantity:Math.round(+it.quantity),length:+it.length}));
+    .map(it=>{
+      const qty=Math.round(+it.quantity),len=+it.length,stated=+it.statedTotal||0;
+      if(stated>0&&Math.abs(qty*len-stated)>Math.max(0.05,stated*0.05)){
+        warnings.push('بند '+(it.mark||('قطر '+it.dia))+': الكمية×الطول = '+(qty*len).toFixed(2)+' م لا يطابق المجموع المكتوب '+stated.toFixed(2)+' م — راجع القراءة');
+      }
+      return {mark:it.mark||'',element:it.element||'عام',bar_type:it.bar_type||'Main',
+        dia:+it.dia,quantity:qty,length:len,statedTotal:stated};
+    });
   const rows=prComputeBBS(prNormalizeBbsRows(clean),'m');
   const byDiaMap={};
   rows.forEach(r=>{
@@ -14872,7 +14924,7 @@ function rqComputeRebar(items){
     bars12:Math.ceil(g.totalLen/12)
   }));
   const totalKg=+byDia.reduce((s2,g)=>s2+g.weightKg,0).toFixed(2);
-  return {rows,byDia,totalKg,totalTon:+(totalKg/1000).toFixed(3),
+  return {rows,byDia,warnings,totalKg,totalTon:+(totalKg/1000).toFixed(3),
     totalBars:byDia.reduce((s2,g)=>s2+g.bars12,0),
     totalLen:+byDia.reduce((s2,g)=>s2+g.totalLen,0).toFixed(2)};
 }
@@ -14890,6 +14942,8 @@ function rqClarityAlerts(ctx){
   if(ctx.noSchedule&&items.length){
     alerts.push({kind:'missing',text:'ℹ المخطط ما بيه جدول BBS — انقرت البنود من تفاصيل التسليح المرسومة، راجعها قبل الاعتماد.'});
   }
+  (ctx.corrections||[]).slice(0,4).forEach(w=>alerts.push({kind:'inconsistent',text:'ℹ '+w}));
+  (ctx.inconsistencies||[]).slice(0,4).forEach(w=>alerts.push({kind:'inconsistent',text:'⚠ '+w}));
   (ctx.warnings||[]).slice(0,4).forEach(w=>alerts.push({kind:'inconsistent',text:'⚠ '+w}));
   return alerts;
 }
@@ -14988,9 +15042,15 @@ async function rqHandleFile(e){
         if(r&&r.elements)elements.push(...r.elements);
       }
       const rows=prComputeBBS(elements,'m');
-      RQ.items=rows.map(r=>({dia:r.dia,quantity:r.qty,length:r.length,element:r.element,mark:r.desc,bar_type:r.bar_type}));
+      const aiItems=rows.map(r=>({dia:r.dia,quantity:r.qty,length:r.length,element:r.element,mark:r.desc,bar_type:r.bar_type}));
+      // الجدول المطبوع يغلب: صفوف BBS من نص PDF الحتمي تصحح قراءة الذكاء
+      const pdfText=(kind==='pdf')?(boqPdfPages||[]).map(pg=>pg.text||'').join('\n'):'';
+      const textRows=rqParseBbsTextRows(pdfText);
+      const rec=rqReconcileWithTextRows(aiItems,textRows);
+      RQ.items=rec.items;
+      if(textRows.length)noSchedule=false;
       const statedOnly=!!(typeof geoState!=='undefined'&&geoState.calib&&/المقياس المكتوب/.test(geoState.calib.src||''));
-      RQ.alerts=rqClarityAlerts({items:RQ.items,warnings:(typeof PR!=='undefined'&&PR._warnings)||[],noSchedule,statedScaleOnly:statedOnly});
+      RQ.alerts=rqClarityAlerts({items:RQ.items,corrections:rec.corrections,warnings:(typeof PR!=='undefined'&&PR._warnings)||[],noSchedule,statedScaleOnly:statedOnly});
       setSt('<div class="alert alert-success" style="margin-top:12px">اكتملت قراءة المخطط ✅</div>');
     }else{
       RQ.alerts=rqClarityAlerts({items:[]});
@@ -15001,6 +15061,9 @@ async function rqHandleFile(e){
     setSt('<div class="alert alert-error" style="margin-top:12px">تعذّرت قراءة المخطط: '+pcEscape(err.message)+'</div>');
   }
   RQ.result=rqComputeRebar(RQ.items);
+  if(RQ.result.warnings&&RQ.result.warnings.length){
+    RQ.alerts=(RQ.alerts||[]).concat(rqClarityAlerts({items:RQ.items,inconsistencies:RQ.result.warnings}));
+  }
   RQ.rows=RQ.result.rows;
   rqShowResults();
   if(e.target)e.target.value='';
