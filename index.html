@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منصة مهندس الكميات v25.33 | Eng. Haidar</title>
+  <title>منصة مهندس الكميات v25.34 | Eng. Haidar</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css';document.head.appendChild(l);">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script>
@@ -700,7 +700,7 @@ details.tool-help .tool-help-body b{color:var(--tx)}
         <p>لوحة تحكم المدير</p>
       </div>
       <nav class="nav-section">
-        <div class="nav-label">الإدارة</div><button class="nav-btn " onclick="navigate('dashboard')"><i class="fas fa-home"></i><span>الرئيسية</span></button><button class="nav-btn active" onclick="navigate('apisettings')"><i class="fas fa-wifi"></i><span>🌐 البيانات المشتركة</span></button><button class="nav-btn " onclick="navigate('join-requests')"><i class="fas fa-user-plus"></i><span>طلبات الانضمام</span><span id="badge-join-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('member-requests')"><i class="fas fa-tasks"></i><span>طلبات الأعضاء</span><span id="badge-member-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('members-list')"><i class="fas fa-users"></i><span>الأعضاء</span></button><div class="nav-label">الأدوات الذكية 🤖</div><button class="nav-btn " onclick="navigate('aiboq')"><i class="fas fa-file-image"></i><span>قراءة BOQ بالذكاء</span></button><button class="nav-btn " onclick="navigate('aioptimize')"><i class="fas fa-lightbulb"></i><span>تحليل الهدر</span></button><button class="nav-btn " onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><span>أسعار السوق</span></button><button class="nav-btn " onclick="navigate('aiprediction')"><i class="fas fa-exclamation-triangle"></i><span>تنبؤ المشاكل</span></button><button class="nav-btn " onclick="navigate('aiplanchecker')"><i class="fas fa-search"></i><span>كشف أخطاء المخطط</span></button><button class="nav-btn " onclick="navigate('aichat')"><i class="fas fa-robot"></i><span>مساعد AI الهندسي</span></button><button class="nav-btn " onclick="navigate('arquantity')"><i class="fas fa-camera"></i><span>AR مسح الكميات</span></button><button class="nav-btn " onclick="navigate('smartwaste')"><i class="fas fa-cut"></i><span>محسّن الهالك الذكي</span></button><button class="nav-btn " onclick="navigate('materialdispatch')"><i class="fas fa-truck"></i><span>تدقيق صرف المواد</span></button><button class="nav-btn " onclick="navigate('autotable')"><i class="fas fa-drafting-compass"></i><span>محوّل DXF إلى جداول</span></button><button class="nav-btn " onclick="navigate('concretescheduler')"><i class="fas fa-truck-loading"></i><span>جدولة الصب المستمر</span></button><button class="nav-btn " onclick="navigate('voicebot')"><i class="fas fa-microphone"></i><span>بوت التلقيم الصوتي</span></button><button class="nav-btn " onclick="navigate('materialid')"><i class="fas fa-search-plus"></i><span>تعرف على المواد AI</span></button><button class="nav-btn " onclick="navigate('autocontract')"><i class="fas fa-file-contract"></i><span>توليد العقود تلقائياً 🆕</span></button><button class="nav-btn " onclick="navigate('boqschedule')"><i class="fas fa-calendar-alt"></i><span>BOQ × الجدول الزمني 🆕</span></button><button class="nav-btn " onclick="navigate('visualmarkup')"><i class="fas fa-paint-brush"></i><span>التلوين الذكي للمخططات 🆕</span></button><button class="nav-btn " onclick="navigate('digitalrfi')"><i class="fas fa-clipboard-check"></i><span>الاستلام الرقمي RFI 🆕</span></button><button class="nav-btn " onclick="navigate('plananalyze')"><i class="fas fa-eye"></i><span>تحليل المخططات الدقيق 🆕</span></button><div class="nav-label">إدارة الموقع 📋 🆕</div><button class="nav-btn " onclick="navigate('sitediary')"><i class="fas fa-book"></i><span>يوميات الموقع</span></button><button class="nav-btn " onclick="navigate('progressphoto')"><i class="fas fa-images"></i><span>نسبة الإنجاز بالصور AI</span></button><button class="nav-btn " onclick="navigate('warehouseinventory')"><i class="fas fa-boxes"></i><span>جرد المستودع</span></button><button class="nav-btn " onclick="navigate('iqslibrary')"><i class="fas fa-book-open"></i><span>مكتبة المواصفات IQS</span></button><button class="nav-btn " onclick="navigate('materialpriceslocal')"><i class="fas fa-tags"></i><span>أسعار المواد المحلية</span></button><div class="nav-label">الحسابات الإنشائية 🏗️</div><button class="nav-btn " onclick="navigate('concrete')"><i class="fas fa-cube"></i><span>الخرسانة</span></button><button class="nav-btn " onclick="navigate('excavation')"><i class="fas fa-hard-hat"></i><span>الحفر</span></button><button class="nav-btn " onclick="navigate('brickwork')"><i class="fas fa-th-large"></i><span>الطابوق / البلوك</span></button><button class="nav-btn " onclick="navigate('rebar')"><i class="fas fa-cogs"></i><span>الحديد (جميع العناصر)</span></button><button class="nav-btn " onclick="navigate('rebarPro')"><i class="fas fa-drafting-compass" style="color:#f0a500"></i><span>🏗️ الحديد الاحترافي + AI 🆕</span></button><button class="nav-btn " onclick="navigate('formwork')"><i class="fas fa-warehouse"></i><span>الشدات الخشبية</span></button><button class="nav-btn " onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><span>الإنهاءات</span></button><button class="nav-btn " onclick="navigate('plastering')"><i class="fas fa-border-all"></i><span>اللياسة</span></button><button class="nav-btn " onclick="navigate('planmeasure')"><i class="fas fa-ruler-combined"></i><span>قراءة أطوال</span></button>
+        <div class="nav-label">الإدارة</div><button class="nav-btn " onclick="navigate('dashboard')"><i class="fas fa-home"></i><span>الرئيسية</span></button><button class="nav-btn active" onclick="navigate('apisettings')"><i class="fas fa-wifi"></i><span>🌐 البيانات المشتركة</span></button><button class="nav-btn " onclick="navigate('join-requests')"><i class="fas fa-user-plus"></i><span>طلبات الانضمام</span><span id="badge-join-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('member-requests')"><i class="fas fa-tasks"></i><span>طلبات الأعضاء</span><span id="badge-member-requests" class="badge badge-new" style="margin-right:auto;background:var(--err);font-size:9px;display:none">0</span></button><button class="nav-btn " onclick="navigate('members-list')"><i class="fas fa-users"></i><span>الأعضاء</span></button><div class="nav-label">الأدوات الذكية 🤖</div><button class="nav-btn " onclick="navigate('aiboq')"><i class="fas fa-file-image"></i><span>قراءة BOQ بالذكاء</span></button><button class="nav-btn " onclick="navigate('aioptimize')"><i class="fas fa-lightbulb"></i><span>تحليل الهدر</span></button><button class="nav-btn " onclick="navigate('livepricing')"><i class="fas fa-chart-line"></i><span>أسعار السوق</span></button><button class="nav-btn " onclick="navigate('aiprediction')"><i class="fas fa-exclamation-triangle"></i><span>تنبؤ المشاكل</span></button><button class="nav-btn " onclick="navigate('aiplanchecker')"><i class="fas fa-search"></i><span>كشف أخطاء المخطط</span></button><button class="nav-btn " onclick="navigate('aichat')"><i class="fas fa-robot"></i><span>مساعد AI الهندسي</span></button><button class="nav-btn " onclick="navigate('arquantity')"><i class="fas fa-camera"></i><span>AR مسح الكميات</span></button><button class="nav-btn " onclick="navigate('smartwaste')"><i class="fas fa-cut"></i><span>حساب كميات الحديد</span></button><button class="nav-btn " onclick="navigate('materialdispatch')"><i class="fas fa-truck"></i><span>تدقيق صرف المواد</span></button><button class="nav-btn " onclick="navigate('autotable')"><i class="fas fa-drafting-compass"></i><span>محوّل DXF إلى جداول</span></button><button class="nav-btn " onclick="navigate('concretescheduler')"><i class="fas fa-truck-loading"></i><span>جدولة الصب المستمر</span></button><button class="nav-btn " onclick="navigate('voicebot')"><i class="fas fa-microphone"></i><span>بوت التلقيم الصوتي</span></button><button class="nav-btn " onclick="navigate('materialid')"><i class="fas fa-search-plus"></i><span>تعرف على المواد AI</span></button><button class="nav-btn " onclick="navigate('autocontract')"><i class="fas fa-file-contract"></i><span>توليد العقود تلقائياً 🆕</span></button><button class="nav-btn " onclick="navigate('boqschedule')"><i class="fas fa-calendar-alt"></i><span>BOQ × الجدول الزمني 🆕</span></button><button class="nav-btn " onclick="navigate('visualmarkup')"><i class="fas fa-paint-brush"></i><span>التلوين الذكي للمخططات 🆕</span></button><button class="nav-btn " onclick="navigate('digitalrfi')"><i class="fas fa-clipboard-check"></i><span>الاستلام الرقمي RFI 🆕</span></button><button class="nav-btn " onclick="navigate('plananalyze')"><i class="fas fa-eye"></i><span>تحليل المخططات الدقيق 🆕</span></button><div class="nav-label">إدارة الموقع 📋 🆕</div><button class="nav-btn " onclick="navigate('sitediary')"><i class="fas fa-book"></i><span>يوميات الموقع</span></button><button class="nav-btn " onclick="navigate('progressphoto')"><i class="fas fa-images"></i><span>نسبة الإنجاز بالصور AI</span></button><button class="nav-btn " onclick="navigate('warehouseinventory')"><i class="fas fa-boxes"></i><span>جرد المستودع</span></button><button class="nav-btn " onclick="navigate('iqslibrary')"><i class="fas fa-book-open"></i><span>مكتبة المواصفات IQS</span></button><button class="nav-btn " onclick="navigate('materialpriceslocal')"><i class="fas fa-tags"></i><span>أسعار المواد المحلية</span></button><div class="nav-label">الحسابات الإنشائية 🏗️</div><button class="nav-btn " onclick="navigate('concrete')"><i class="fas fa-cube"></i><span>الخرسانة</span></button><button class="nav-btn " onclick="navigate('excavation')"><i class="fas fa-hard-hat"></i><span>الحفر</span></button><button class="nav-btn " onclick="navigate('brickwork')"><i class="fas fa-th-large"></i><span>الطابوق / البلوك</span></button><button class="nav-btn " onclick="navigate('rebar')"><i class="fas fa-cogs"></i><span>الحديد (جميع العناصر)</span></button><button class="nav-btn " onclick="navigate('rebarPro')"><i class="fas fa-drafting-compass" style="color:#f0a500"></i><span>🏗️ الحديد الاحترافي + AI 🆕</span></button><button class="nav-btn " onclick="navigate('formwork')"><i class="fas fa-warehouse"></i><span>الشدات الخشبية</span></button><button class="nav-btn " onclick="navigate('finishes')"><i class="fas fa-paint-roller"></i><span>الإنهاءات</span></button><button class="nav-btn " onclick="navigate('plastering')"><i class="fas fa-border-all"></i><span>اللياسة</span></button><button class="nav-btn " onclick="navigate('planmeasure')"><i class="fas fa-ruler-combined"></i><span>قراءة أطوال</span></button>
       </nav>
       <div class="user-info">
         <div class="user-avatar">ا</div>
@@ -870,7 +870,7 @@ const AUTH_TICKER_ITEMS = [
 const FIREBASE_DB_URL = 'https://krar-44211-default-rtdb.firebaseio.com';
 
 // ▼ إصدار المنصة — يُستخدم للتحقق من التحديثات الداخلية (v25.33) ▼
-const QS_APP_VERSION = '25.33';
+const QS_APP_VERSION = '25.34';
 // v25.10 — أين يُفحص الإصدار (RAW أولاً دائماً):
 // يُجلب version.json من GitHub RAW أولاً — يظهر فور النشر على GitHub بلا
 // انتظار بناء GitHub Pages (الذي يتأخر دقائق) — ثم من Pages كاحتياطي، ثم
@@ -2614,7 +2614,7 @@ function renderApp(app){
     {id:'aiplanchecker',icon:'fa-search',label:'كشف أخطاء المخطط'},
     {id:'aichat',icon:'fa-robot',label:'مساعد AI الهندسي'},
     {id:'arquantity',icon:'fa-camera',label:'AR مسح الكميات'},
-    {id:'smartwaste',icon:'fa-cut',label:'محسّن الهالك الذكي'},
+    {id:'smartwaste',icon:'fa-cut',label:'حساب كميات الحديد'},
     {id:'materialdispatch',icon:'fa-truck',label:'تدقيق صرف المواد'},
     {id:'autotable',icon:'fa-drafting-compass',label:'محوّل DXF إلى جداول'},
     {id:'concretescheduler',icon:'fa-truck-loading',label:'جدولة الصب المستمر'},
@@ -2677,7 +2677,7 @@ function renderApp(app){
     {id:'aiplanchecker',icon:'fa-search',label:'كشف أخطاء المخطط'},
     {id:'aichat',icon:'fa-robot',label:'مساعد AI الهندسي'},
     {id:'arquantity',icon:'fa-camera',label:'AR مسح الكميات'},
-    {id:'smartwaste',icon:'fa-cut',label:'محسّن الهالك الذكي'},
+    {id:'smartwaste',icon:'fa-cut',label:'حساب كميات الحديد'},
     {id:'materialdispatch',icon:'fa-truck',label:'تدقيق صرف المواد'},
     {id:'autotable',icon:'fa-drafting-compass',label:'محوّل DXF إلى جداول'},
     {id:'concretescheduler',icon:'fa-truck-loading',label:'جدولة الصب المستمر'},
@@ -14384,7 +14384,7 @@ function askOptimizeAI(){
     'سيراميك':'الهدر 10-15% للأشكال البسيطة، 15-20% للزوايا والقطع. ابدأ من المنتصف.',
   };
   const key=Object.keys(tips).find(k=>q.includes(k))||'خرسانة';
-  if(el)el.innerHTML=`<div class="ai-msg ai"><i class="fas fa-lightbulb"></i> <strong>نصيحة هندسية:</strong><br>${tips[key]}<br><br>💡 استخدم أداة <strong>محسّن الهالك الذكي</strong> في القائمة لحساب توزيع القصات بدقة.</div>`;
+  if(el)el.innerHTML=`<div class="ai-msg ai"><i class="fas fa-lightbulb"></i> <strong>نصيحة هندسية:</strong><br>${tips[key]}<br><br>💡 استخدم أداة <strong>حساب كميات الحديد</strong> في القائمة لحساب توزيع القصات بدقة.</div>`;
 }
 
 // ===== LIVE PRICING =====
@@ -14722,17 +14722,80 @@ function calcARQuantity(){
 }
 
 // ===== SMART WASTE OPTIMIZER =====
+/* نموذج ثلاثي الأبعاد للتسليح مع تأشير أبعاد الحديد */
+function rqBeamSVG(){
+  let mainDia=16, stirDia=8, beamLen='6.00';
+  try{
+    const r=(typeof RQ!=='undefined')?RQ.result:null;
+    if(r&&r.byDia&&r.byDia.length){
+      mainDia=Math.max.apply(null,r.byDia.map(g=>g.dia));
+      stirDia=Math.min.apply(null,r.byDia.map(g=>g.dia));
+      const lens=(r.rows||[]).map(x=>+x.length||0).filter(x=>x>0);
+      if(lens.length)beamLen=Math.max.apply(null,lens).toFixed(2);
+    }
+  }catch(e){}
+  let stirrups='', bars='';
+  for(let i=0;i<6;i++){const x=140+i*58;
+    stirrups+='<rect x="'+x+'" y="178" width="40" height="98" rx="9" fill="none" stroke="#f0a500" stroke-width="4"/>'
+      +'<line x1="'+x+'" y1="178" x2="'+(x+62)+'" y2="139" stroke="#c47f0a" stroke-width="2.5"/>'
+      +'<line x1="'+(x+40)+'" y1="178" x2="'+(x+102)+'" y2="139" stroke="#c47f0a" stroke-width="2.5"/>';}
+  [[168,205],[290,205],[412,205],[168,252],[290,252],[412,252]].forEach(function(pt){
+    bars+='<line x1="'+pt[0]+'" y1="'+pt[1]+'" x2="'+(pt[0]+92)+'" y2="'+(pt[1]-58)+'" stroke="#ffcd50" stroke-width="6" stroke-linecap="round"/>'
+      +'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="13" fill="#ffdc78" stroke="#a0640a" stroke-width="2.5"/>'
+      +'<circle cx="'+(pt[0]+92)+'" cy="'+(pt[1]-58)+'" r="10" fill="#ffcd50" stroke="#a0640a" stroke-width="2"/>';});
+  const lbl=function(x,y,t,anchor){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||'middle')+'" font-size="16" font-weight="700" fill="#f5c542">'+t+'</text>';};
+  const lead=function(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#f5c542" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="'+x2+'" cy="'+y2+'" r="3.5" fill="#f5c542"/>';};
+  return '<svg viewBox="0 0 640 385" style="width:100%;height:auto;display:block" role="img" aria-label="جسر خرساني مسلح ثلاثي الأبعاد">'
+    +'<defs><linearGradient id="rqGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9db8d9" stop-opacity=".38"/><stop offset="1" stop-color="#5b7aa6" stop-opacity=".16"/></linearGradient></defs>'
+    +'<ellipse cx="320" cy="322" rx="235" ry="20" fill="#04070e" opacity=".65"/>'
+    +'<polygon points="110,150 220,80 580,80 470,150" fill="url(#rqGlass)" stroke="#a9c2e2" stroke-width="1.6"/>'
+    +'<polygon points="470,150 580,80 580,230 470,300" fill="#46618a" fill-opacity=".35" stroke="#a9c2e2" stroke-width="1.6"/>'
+    +'<rect x="110" y="150" width="360" height="150" fill="url(#rqGlass)" stroke="#c3d5ee" stroke-width="2"/>'
+    +stirrups+bars
+    +lbl(150,38,'حديد رئيسي قطر '+mainDia)+lead(215,46,504,147)
+    +lbl(505,38,'كانات قطر '+stirDia+' كل 20 سم')+lead(470,46,418,178)
+    +lbl(560,268,'مقطع الجسر 25×60 سم')+lead(535,252,525,190)
+    +lbl(92,338,'غطاء خرساني 4 سم')+lead(120,322,140,292)
+    +'<line x1="110" y1="338" x2="470" y2="338" stroke="#f5c542" stroke-width="2"/>'
+    +'<line x1="110" y1="330" x2="110" y2="346" stroke="#f5c542" stroke-width="2"/>'
+    +'<line x1="470" y1="330" x2="470" y2="346" stroke="#f5c542" stroke-width="2"/>'
+    +'<text x="290" y="368" text-anchor="middle" font-size="19" font-weight="800" fill="#f5c542" direction="ltr">'+beamLen+' م</text>'
+    +'</svg>';
+}
+
 function renderSmartWaste(){
   return`
-  <div class="card">
-    <div class="card-header"><i class="fas fa-cut"></i> حاسبة الهالك الذكية — Smart Waste Optimizer</div>
-    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> أدخل أطوال الحديد المتوفرة في السوق والأطوال المطلوبة في المخطط — سيوزع التطبيق القصات بأفضل طريقة لتقليل الفاقد</div>
+  <div style="background:linear-gradient(180deg,#0d1526,#080e1a);border:1px solid #1d2a45;border-radius:20px;padding:20px 16px;margin-bottom:16px">
+    <div style="font-size:26px;font-weight:900;color:#fff">حساب كميات الحديد</div>
+    <div style="font-size:14px;color:#9fb0cc;margin:4px 0 14px">نموذج ثلاثي الأبعاد للتسليح</div>
+    <div style="background:#0a1322;border:1px solid #22345a;border-radius:18px;padding:10px 6px 2px"
+      ondragover="event.preventDefault();this.style.borderColor='#f0a500'"
+      ondragleave="this.style.borderColor='#22345a'"
+      ondrop="event.preventDefault();this.style.borderColor='#22345a';rqHandleFile({target:{files:event.dataTransfer.files}})">
+      <div style="color:#f5c542;font-weight:800;font-size:16px;padding:4px 12px 0">جسر خرساني مسلح</div>
+      <div id="rqBeamWrap">${rqBeamSVG()}</div>
+    </div>
+    <div style="text-align:center;margin:16px 0 4px">
+      <button onclick="document.getElementById('rqFile').click()" style="background:linear-gradient(180deg,#f5c542,#f0a500);color:#142346;border:none;border-radius:999px;padding:13px 34px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(240,165,0,.35)">ارفع مخطط أو ملف أوتوكاد</button>
+      <div style="color:#9fb0cc;font-size:12px;margin-top:8px">مخطط PDF أو ملف DXF — أو اسحبه وافلته على النموذج. الأرقام المكتوبة بالمخطط هي الأساس، وإذا مو واضح يطلع تنبيه فوق النتائج.</div>
+      <input type="file" id="rqFile" accept=".pdf,.dxf,image/*" style="display:none" onchange="rqHandleFile(event)">
+    </div>
+    <div id="rqStatus"></div>
+    <div id="rqAlerts"></div>
+    <div id="rqResults"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn btn-ghost" onclick="navigate('rebar')"><i class="fas fa-cogs"></i> حساب يدوي — جميع العناصر</button>
+      <button class="btn btn-ghost" onclick="navigate('bbs')"><i class="fas fa-scissors"></i> جدول قطع الحديد BBS</button>
+    </div>
+  </div>
 
+  <div class="card">
+    <div class="card-header"><i class="fas fa-cut"></i> تحسين توزيع القصات</div>
+    <div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> أدخل أطوال الحديد المتوفرة في السوق والأطوال المطلوبة في المخطط — سيوزع التطبيق القصات بأفضل طريقة لتقليل الفاقد</div>
     <div class="grid-2">
       <div class="field"><label>طول القضيب التجاري (م) — مثال 12</label><input type="number" id="swBarLen" value="12" step="0.5" min="1"></div>
       <div class="field"><label>عدد القضبان المتاحة</label><input type="number" id="swBarCount" value="10" min="1"></div>
     </div>
-
     <div style="margin-bottom:16px">
       <label style="font-size:12px;font-weight:600;color:var(--tm);display:block;margin-bottom:8px">أطوال القطع المطلوبة (م) — أدخل كل طول في سطر:</label>
       <textarea id="swCuts" rows="5" placeholder="مثال:&#10;3.5&#10;2.8&#10;4.2&#10;1.6&#10;3.5" style="resize:vertical"></textarea>
@@ -14782,6 +14845,165 @@ function calcSmartWaste(){
         </div>`).join('')}
     </div>
   </div>`;
+}
+
+
+/* ═══════════ حساب كميات الحديد — منظومة قراءة المخطط ═══════════
+   رفع PDF/DXF ← قراءة بنود التسليح (جدول BBS والأرقام المكتوبة هي
+   الأساس) ← حساب بالأقطار. لا يُخترع حديد غير موجود بالمخطط:
+   النقص يُنبَّه عليه فوق النتائج. */
+const RQ={items:[],rows:[],result:null,alerts:[],fileName:'',kind:''};
+
+function rqComputeRebar(items){
+  const clean=(items||[]).filter(it=>it&&+it.dia>0&&+it.quantity>0&&+it.length>0)
+    .map(it=>({mark:it.mark||'',element:it.element||'عام',bar_type:it.bar_type||'Main',
+      dia:+it.dia,quantity:Math.round(+it.quantity),length:+it.length}));
+  const rows=prComputeBBS(prNormalizeBbsRows(clean),'m');
+  const byDiaMap={};
+  rows.forEach(r=>{
+    const g=byDiaMap[r.dia]||(byDiaMap[r.dia]={dia:r.dia,totalLen:0,weightKg:0,bars12:0,pieces:0});
+    g.totalLen+=r.totalLen; g.weightKg+=r.weight; g.pieces+=r.qty;
+  });
+  const byDia=Object.values(byDiaMap).sort((a,b)=>a.dia-b.dia).map(g=>({
+    dia:g.dia,pieces:g.pieces,
+    totalLen:+g.totalLen.toFixed(2),
+    weightKg:+g.weightKg.toFixed(2),
+    weightTon:+(g.weightKg/1000).toFixed(3),
+    bars12:Math.ceil(g.totalLen/12)
+  }));
+  const totalKg=+byDia.reduce((s2,g)=>s2+g.weightKg,0).toFixed(2);
+  return {rows,byDia,totalKg,totalTon:+(totalKg/1000).toFixed(3),
+    totalBars:byDia.reduce((s2,g)=>s2+g.bars12,0),
+    totalLen:+byDia.reduce((s2,g)=>s2+g.totalLen,0).toFixed(2)};
+}
+
+function rqClarityAlerts(ctx){
+  ctx=ctx||{};
+  const alerts=[];
+  const items=ctx.items||[];
+  if(!items.length){
+    alerts.push({kind:'missing',text:'⚠ ما انقرت بنود حديد من المخطط — تأكد أن المخطط بيه جدول BBS أو تفاصيل تسليح واضحة، أو ارفع نسخة أوضح. ما انحسب أي حديد غير موجود بالمخطط.'});
+  }
+  if(ctx.statedScaleOnly){
+    alerts.push({kind:'unreadable',text:'⚠ تعذّرت قراءة أرقام الأبعاد من المخطط — اعتمدت المعايرة على المقياس المكتوب فقط، والنتائج تقديرية.'});
+  }
+  if(ctx.noSchedule&&items.length){
+    alerts.push({kind:'missing',text:'ℹ المخطط ما بيه جدول BBS — انقرت البنود من تفاصيل التسليح المرسومة، راجعها قبل الاعتماد.'});
+  }
+  (ctx.warnings||[]).slice(0,4).forEach(w=>alerts.push({kind:'inconsistent',text:'⚠ '+w}));
+  return alerts;
+}
+
+function rqResultsHTML(result,alerts){
+  const fmt=(x,d)=>Number(x).toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+  let h='';
+  (alerts||[]).forEach(a=>{
+    h+='<div class="alert '+(a.kind==='missing'?'alert-warning':'alert-error')+'" style="margin-top:10px">'+pcEscape(a.text)+'</div>';
+  });
+  if(!result||!result.byDia.length) return h;
+  const row=(name,qty,unit)=>'<div style="display:flex;align-items:center;gap:14px;background:#101d38;border:1px solid #22345a;border-radius:16px;padding:16px 18px;margin-top:10px">'
+    +'<span style="width:26px;height:26px;border-radius:50%;background:#f5c542;flex-shrink:0"></span>'
+    +'<span style="flex:1;font-size:17px;font-weight:800;color:#fff;text-align:right">'+pcEscape(name)+'</span>'
+    +'<span style="direction:ltr;text-align:left"><span style="font-size:30px;font-weight:900;color:#f0a500">'+qty+'</span> '
+    +'<span style="font-size:13px;color:#9fb0cc">'+pcEscape(unit)+'</span></span></div>';
+  result.byDia.forEach(g=>{
+    h+=row('حديد قطر '+g.dia,fmt(g.weightKg,2),'كغم');
+    h+=row('قضبان 12 متر — قطر '+g.dia,fmt(g.bars12),'قضيب');
+  });
+  h+=row('بنود جدول القص BBS',fmt(result.rows.length),'بند');
+  h+='<div style="display:flex;align-items:center;gap:14px;background:linear-gradient(180deg,#f5c542,#f0a500);border-radius:16px;padding:18px;margin-top:12px">'
+    +'<span style="flex:1;font-size:19px;font-weight:900;color:#142346;text-align:right">المجموع الكلي</span>'
+    +'<span style="direction:ltr;text-align:left"><span style="font-size:34px;font-weight:900;color:#142346">'+fmt(result.totalKg,2)+'</span> '
+    +'<span style="font-size:14px;font-weight:700;color:#142346">كغم</span></span></div>';
+  return h;
+}
+
+function rqShowResults(){
+  const box=document.getElementById('rqResults');
+  if(box)box.innerHTML=rqResultsHTML(RQ.result,RQ.alerts);
+  const beam=document.getElementById('rqBeamWrap');
+  if(beam)beam.innerHTML=rqBeamSVG();
+}
+
+function rqExtractRebarFromText(text){
+  const out=[];const t=String(text||'');
+  const re=/(\d+)\s*[ØøΦ]\s*(\d{1,2})(?:\s*[x×]\s*(\d+(?:\.\d+)?))?/g;let m;
+  while((m=re.exec(t))){
+    const qty=+m[1],dia=+m[2],len=m[3]?+m[3]:0;
+    if(qty>0&&dia>=6&&dia<=40&&len>0)out.push({dia,quantity:qty,length:len,element:'عام',mark:'',bar_type:'Main'});
+  }
+  return out;
+}
+
+async function rqExtractFromDigest(digest){
+  const data=await callAI({model:GROQ_TEXT_MODEL,max_tokens:3000,temperature:0.05,messages:[
+    {role:'system',content:'أنت مهندس حصر حديد تسليح. استخرج بنود الحديد من بيانات المخطط التالية فقط، ولا تخترع أي بند غير موجود. الأرقام المكتوبة وجدول BBS هي الأساس. أجب JSON فقط: {"bbs_rows":[{"mark":"","element":"","bar_type":"Main|Stirrup|Distribution|Extra","dia":16,"quantity":4,"length":6.5}],"warnings":[]} الأطوال بالمتر.'},
+    {role:'user',content:String(digest||'').slice(0,24000)}
+  ]});
+  if(data.error)throw new Error(data.error.message||'خطأ في API');
+  const raw=data.choices?.[0]?.message?.content||'';
+  const match=raw.match(/\{[\s\S]*\}/);
+  if(!match)throw new Error('لم يتم استلام JSON صالح');
+  const parsed=JSON.parse(match[0]);
+  return {items:parsed.bbs_rows||[],warnings:parsed.warnings||[]};
+}
+
+async function rqHandleFile(e){
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const kind=boqDetectKind(file);
+  RQ.fileName=file.name;RQ.kind=kind;RQ.items=[];RQ.result=null;RQ.alerts=[];
+  const st=document.getElementById('rqStatus');
+  const setSt=(html)=>{if(st)st.innerHTML=html;};
+  const spin=(t)=>'<div style="text-align:center;margin-top:12px;color:var(--tm);font-size:12px"><i class="fas fa-spinner fa-spin" style="color:var(--acc)"></i> '+t+'</div>';
+  try{
+    if(kind==='dxf'){
+      setSt(spin('جاري قراءة هندسة DXF...'));
+      const content=await file.text();
+      const res=boqParseDXFGeometry(content);
+      setSt(spin('جاري استخراج بنود الحديد من نصوص المخطط...'));
+      let items=rqExtractRebarFromText(res.digest),warnings=[];
+      if(!items.length){
+        const ai=await rqExtractFromDigest(res.digest);
+        items=ai.items;warnings=ai.warnings;
+      }
+      RQ.items=items;
+      RQ.alerts=rqClarityAlerts({items,warnings,noSchedule:!items.length});
+      setSt('<div class="alert alert-success" style="margin-top:12px">انقرأ ملف DXF: '+res.stats.lines+' خط، '+res.stats.texts+' نص/بُعد — وحدة الرسم '+pcEscape(res.stats.unitName)+'</div>');
+    }else if(kind==='pdf'||kind==='image'){
+      window.boqRawFile=file;boqFileName=file.name;
+      let pages=[];
+      if(kind==='pdf'){
+        await boqHandlePDF(file,st);
+        pages=(boqPdfPages||[]).map(p=>p.img);
+        try{await geoAutoMeasure();}catch(_){}
+      }else{
+        pages=[await fileToBase64(file)];
+      }
+      if(!pages.length)throw new Error('تعذّرت قراءة صفحات المخطط');
+      const elements=[];let noSchedule=true;
+      for(let i=0;i<pages.length;i++){
+        setSt(spin('جاري قراءة صفحة '+(i+1)+' / '+pages.length+' ...'));
+        const r=await prCallVisionAI(pages[i],'auto','iqs','m','');
+        if(r&&r.bbs_source)noSchedule=false;
+        if(r&&r.elements)elements.push(...r.elements);
+      }
+      const rows=prComputeBBS(elements,'m');
+      RQ.items=rows.map(r=>({dia:r.dia,quantity:r.qty,length:r.length,element:r.element,mark:r.desc,bar_type:r.bar_type}));
+      const statedOnly=!!(typeof geoState!=='undefined'&&geoState.calib&&/المقياس المكتوب/.test(geoState.calib.src||''));
+      RQ.alerts=rqClarityAlerts({items:RQ.items,warnings:(typeof PR!=='undefined'&&PR._warnings)||[],noSchedule,statedScaleOnly:statedOnly});
+      setSt('<div class="alert alert-success" style="margin-top:12px">اكتملت قراءة المخطط ✅</div>');
+    }else{
+      RQ.alerts=rqClarityAlerts({items:[]});
+      setSt('<div class="alert alert-warning" style="margin-top:12px">صيغة غير مدعومة — ارفع PDF أو DXF. ملفات DWG: صدّرها من أوتوكاد كـ DXF أو اطبعها PDF.</div>');
+    }
+  }catch(err){
+    RQ.alerts=rqClarityAlerts({items:RQ.items,warnings:['تعذّرت قراءة المخطط: '+err.message]});
+    setSt('<div class="alert alert-error" style="margin-top:12px">تعذّرت قراءة المخطط: '+pcEscape(err.message)+'</div>');
+  }
+  RQ.result=rqComputeRebar(RQ.items);
+  RQ.rows=RQ.result.rows;
+  rqShowResults();
+  if(e.target)e.target.value='';
 }
 
 // ===== MATERIAL DISPATCHER =====
@@ -21353,7 +21575,7 @@ img,iframe,svg{max-width:100%}
     {id:'aiplanchecker',label:'كشف أخطاء المخطط',icon:'fa-search',desc:'يفحص صورة المخطط الهندسي بالذكاء الاصطناعي ويكشف الأخطاء أو التناقضات المحتملة في الأبعاد والتفاصيل.'},
     {id:'aichat',label:'مساعد AI الهندسي',icon:'fa-robot',desc:'مساعد ذكاء اصطناعي تحاوره مباشرة لأي استفسار هندسي — حسابات، أكواد، مواصفات، أو استشارة فنية سريعة.'},
     {id:'arquantity',label:'AR مسح الكميات',icon:'fa-camera',desc:'تستخدم كاميرا موبايلك لمسح عنصر إنشائي واقعياً (بتقنية الواقع المعزز) واستخراج أبعاده وكمياته تلقائياً.'},
-    {id:'smartwaste',label:'محسّن الهالك الذكي',icon:'fa-cut',desc:'يحسب أفضل نسبة هالك (فاقد) لكل مادة حسب نوع العنصر وطريقة التنفيذ، لتقليل الكلفة الزائدة دون نقص بالكمية الفعلية.'},
+    {id:'smartwaste',label:'حساب كميات الحديد',icon:'fa-cut',desc:'منظومة كاملة لحساب كميات الحديد من المخطط: ارفع PDF أو ملف أوتوكاد DXF فيقرأ بنود التسليح وجدول BBS ويحسب الأوزان وعدد قضبان 12م، مع تنبيه إذا كان المخطط غير واضح.'},
     {id:'materialdispatch',label:'تدقيق صرف المواد',icon:'fa-truck',desc:'يقارن كميات المواد المصروفة فعلياً من المستودع بالكميات المحسوبة نظرياً، ويكشف أي فرق أو تجاوز.'},
     {id:'autotable',label:'محوّل DXF إلى جداول',icon:'fa-drafting-compass',desc:'ترفع ملف مخطط AutoCAD (DXF) ويستخرج منه تلقائياً جدول بالعناصر والأبعاد والكميات.'},
     {id:'concretescheduler',label:'جدولة الصب المستمر',icon:'fa-truck-loading',desc:'تساعدك بترتيب مواعيد وكميات صب الخرسانة على دفعات (شحنات خلاطات) لضمان استمرارية الصب دون توقف.'},
@@ -22021,7 +22243,7 @@ body.qs-rail-on .content>.card,body.qs-rail-on .content>div:not(.qsx-topbar):not
     'aiplanchecker':['كشف أخطاء المخطط','fa-search'],
     'aichat':['المساعد الذكي','fa-robot'],
     'arquantity':['مسح الكميات AR','fa-cube'],
-    'smartwaste':['محسّن الهالك الذكي','fa-cut'],
+    'smartwaste':['حساب كميات الحديد','fa-cut'],
     'materialdispatch':['تدقيق صرف المواد','fa-truck'],
     'autotable':['محوّل DXF إلى جداول','fa-drafting-compass'],
     'concretescheduler':['جدولة الصب المستمر','fa-truck-loading'],
