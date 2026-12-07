@@ -1,0 +1,194 @@
+# بناء AAB لتطبيق مهندس الكميات (Capacitor يحمّل الموقع الحي) وتوقيعه بمفتاح الرفع الأصلي فقط.
+# لا ينشئ هذا الملف أي مفتاح. إذا لم تطابق بصمة المفتاح البصمة المسجلة يتوقف البناء.
+#
+# الأسرار المطلوبة (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64    محتوى upload-keystore.jks بصيغة base64
+#   ANDROID_KEYSTORE_PASSWORD  كلمة سر ملف المفتاح
+#   ANDROID_KEY_PASSWORD       كلمة سر المفتاح upload (اختياري، إذا فارغ تُستخدم كلمة سر الملف)
+#
+# الأيقونات وشاشة البداية تُنسخ من مجلد android-app/res في المستودع.
+
+name: Build Android AAB (Google Play)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode بصيغة سنة-شهر-يوم-رقم (لازم يكون أعلى من آخر رقم على Play Console)"
+        required: true
+        default: "2026120701"
+        type: string
+      version_name:
+        description: "versionName (الإصدار الظاهر للمستخدم)"
+        required: true
+        default: "25.33"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-aab
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APP_ID: co.median.android.eezejnn
+      APP_NAME: "مهندس الكميات"
+      SERVER_URL: "https://alj178777-create.github.io/-/"
+      KEY_ALIAS: upload
+      EXPECTED_SHA256: "94:8B:A0:83:9E:58:8C:9C:A4:89:98:B7:56:9F:0E:B9:FF:D2:02:5D:7C:5F:A6:55:1B:DB:79:2D:7A:CB:3C:B1"
+      VERSION_CODE: ${{ inputs.version_code }}
+      VERSION_NAME: ${{ inputs.version_name }}
+      APP_DIR: ${{ github.workspace }}/../capapp
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: التحقق من versionCode و versionName
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::versionCode لازم يكون رقم صحيح فقط"; exit 1
+          fi
+          if (( VERSION_CODE < 1 || VERSION_CODE > 2100000000 )); then
+            echo "::error::versionCode خارج المدى المسموح (1 إلى 2100000000)"; exit 1
+          fi
+          if ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z._-]{1,40}$ ]]; then
+            echo "::error::versionName غير صالح (أرقام وحروف ونقاط فقط)"; exit 1
+          fi
+          echo "versionCode=$VERSION_CODE  versionName=$VERSION_NAME"
+
+      - name: استرجاع مفتاح الرفع والتحقق من بصمته
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ] || [ -z "${STORE_PASS:-}" ]; then
+            echo "::error::الأسرار ANDROID_KEYSTORE_BASE64 و ANDROID_KEYSTORE_PASSWORD غير موجودة. لن يُنشأ مفتاح جديد."
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/upload-keystore.jks"
+          # يقبل base64 عادي أو ناتج certutil في ويندوز (يحذف أسطر BEGIN/END والمسافات)
+          printf '%s\n' "$KEYSTORE_B64" | grep -v -- '-----' | tr -d ' \r\n\t' | base64 -d > "$KS"
+          FP=$(keytool -list -v -keystore "$KS" -storepass:env STORE_PASS -alias "$KEY_ALIAS" \
+                | awk '/SHA256:/{print $2; exit}')
+          if [ -z "$FP" ]; then
+            echo "::error::تعذّر قراءة المفتاح '$KEY_ALIAS' من الملف (تأكد من كلمة السر واسم المفتاح)"; exit 1
+          fi
+          if [ "${FP^^}" != "${EXPECTED_SHA256^^}" ]; then
+            echo "::error::بصمة المفتاح لا تطابق المفتاح المسجل في Google Play. البصمة الموجودة: $FP"
+            rm -f "$KS"; exit 1
+          fi
+          echo "بصمة المفتاح مطابقة ✔"
+          echo "KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: إنشاء مشروع Capacitor
+        run: |
+          set -euo pipefail
+          mkdir -p "$APP_DIR/www"
+          cd "$APP_DIR"
+          printf '{ "name": "mohandes-al-kamiyat", "version": "1.0.0", "private": true }\n' > package.json
+          npm install --no-audit --no-fund @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8
+          # صفحة احتياطية فقط؛ التطبيق يحمّل SERVER_URL
+          cat > www/index.html <<'HTML'
+          <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1"><title>مهندس الكميات</title></head>
+          <body style="background:#080e1a;color:#fff;font-family:sans-serif;text-align:center;padding-top:40vh">
+          جارٍ التحميل…</body></html>
+          HTML
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("capacitor.config.json", JSON.stringify({
+              appId: process.env.APP_ID,
+              appName: process.env.APP_NAME,
+              webDir: "www",
+              server: { url: process.env.SERVER_URL, cleartext: false },
+              android: { allowMixedContent: false }
+            }, null, 2));
+          '
+          cat capacitor.config.json
+          npx cap add android
+
+      - name: أيقونة التطبيق وشاشة البداية
+        run: |
+          set -euo pipefail
+          RES="$APP_DIR/android/app/src/main/res"
+          SRC="$GITHUB_WORKSPACE/android-app/res"
+          # إذا رُفعت الأيقونات كملف مضغوط android-app.zip في جذر المستودع
+          if [ ! -d "$SRC" ] && [ -f "$GITHUB_WORKSPACE/android-app.zip" ]; then
+            unzip -q -o "$GITHUB_WORKSPACE/android-app.zip" -d "$GITHUB_WORKSPACE"
+          fi
+          [ -f "$SRC/mipmap-xxxhdpi/ic_launcher.png" ] || { echo "::error::ملفات الأيقونة غير موجودة (android-app/res أو android-app.zip)"; exit 1; }
+          cp -R "$SRC/." "$RES/"
+          # خلفية كحلية لشاشة البداية في أندرويد 12 وأحدث بدل الأبيض
+          STYLES="$RES/values/styles.xml"
+          if ! grep -q 'windowSplashScreenBackground' "$STYLES"; then
+            sed -i 's#<item name="android:background">@drawable/splash</item>#<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>#' "$STYLES"
+          fi
+          grep -n 'Splash' "$STYLES" || true
+
+      - name: ضبط versionCode و versionName
+        run: |
+          set -euo pipefail
+          GRADLE="$APP_DIR/android/app/build.gradle"
+          sed -i -E "s/(versionCode[ =]+)[0-9]+/\1${VERSION_CODE}/" "$GRADLE"
+          sed -i -E "s/(versionName[ =]+)\"[^\"]*\"/\1\"${VERSION_NAME}\"/" "$GRADLE"
+          grep -E 'applicationId|versionCode|versionName|targetSdk' "$GRADLE" "$APP_DIR/android/variables.gradle" || true
+          grep -Eq "versionCode[ =]+${VERSION_CODE}\b" "$GRADLE" || { echo "::error::فشل ضبط versionCode"; exit 1; }
+          grep -Eq "applicationId[ =]+\"${APP_ID}\"" "$GRADLE" || { echo "::error::اسم الحزمة غير مطابق"; exit 1; }
+
+      - name: بناء AAB
+        run: |
+          set -euo pipefail
+          cd "$APP_DIR/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+
+      - name: توقيع AAB بمفتاح الرفع والتحقق
+        env:
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS_IN: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export KEY_PASS="${KEY_PASS_IN:-$STORE_PASS}"
+          UNSIGNED="$APP_DIR/android/app/build/outputs/bundle/release/app-release.aab"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          OUT="$GITHUB_WORKSPACE/out/mohandes-al-kamiyat-v${VERSION_NAME}-vc${VERSION_CODE}.aab"
+          jarsigner -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASS -keypass:env KEY_PASS \
+            -signedjar "$OUT" "$UNSIGNED" "$KEY_ALIAS"
+          jarsigner -verify "$OUT" | grep -q "jar verified" || { echo "::error::فشل التحقق من التوقيع"; exit 1; }
+          SIGNED_FP=$(keytool -printcert -jarfile "$OUT" | awk '/SHA256:/{print $2; exit}')
+          if [ "${SIGNED_FP^^}" != "${EXPECTED_SHA256^^}" ]; then
+            echo "::error::بصمة التوقيع في AAB غير مطابقة: $SIGNED_FP"; exit 1
+          fi
+          echo "AAB موقّع بالمفتاح الصحيح ✔  ($SIGNED_FP)"
+          ls -la "$OUT"
+
+      - name: حذف ملف المفتاح من الجهاز
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: رفع ملف AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: mohandes-al-kamiyat-aab-v${{ inputs.version_name }}-vc${{ inputs.version_code }}
+          path: out/*.aab
+          if-no-files-found: error
+          retention-days: 30
